@@ -1,0 +1,77 @@
+/* =========================================================
+   PWA.JS – offline e installazione sul telefono
+   - registra il service worker (sw.js)
+   - quando esce una versione nuova, ricarica l'app da sola
+   - gestisce il pulsante "Installa l'app" (Android/Chrome)
+   ========================================================= */
+
+import { avvisaCambiamento } from './storage.js';
+
+// L'evento che Chrome ci dà per mostrare la finestra "Installa"
+let eventoInstallazione = null;
+
+/** Avvia il service worker (solo se il browser lo supporta) */
+export function avviaServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+
+  // C'era già una versione attiva? Se sì, quando cambia ricarico la pagina
+  const avevaGiaVersione = Boolean(navigator.serviceWorker.controller);
+  let ricaricata = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (avevaGiaVersione && !ricaricata) {
+      ricaricata = true;
+      window.location.reload();   // carico i file della versione nuova
+    }
+  });
+
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => avvisaCambiamento())    // aggiorno "Versione" nelle Impostazioni
+      .catch((errore) => console.warn('Service worker non registrato:', errore));
+  });
+}
+
+// Chrome/Android: l'app si può installare → tengo da parte l'evento
+window.addEventListener('beforeinstallprompt', (evento) => {
+  evento.preventDefault();
+  eventoInstallazione = evento;
+  avvisaCambiamento();   // così compare il pulsante "Installa"
+});
+
+// Installata → il pulsante sparisce
+window.addEventListener('appinstalled', () => {
+  eventoInstallazione = null;
+  avvisaCambiamento();
+});
+
+/** Si può mostrare il pulsante "Installa l'app"? */
+export function installazionePossibile() {
+  return eventoInstallazione !== null;
+}
+
+/** Apre la finestra di installazione di Chrome */
+export async function installaApp() {
+  if (!eventoInstallazione) return;
+  eventoInstallazione.prompt();
+  await eventoInstallazione.userChoice;
+  eventoInstallazione = null;
+  avvisaCambiamento();
+}
+
+/** L'app è aperta come app installata (non dentro il browser)? */
+export function appInstallata() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+/** È un iPhone/iPad? (lì si installa a mano con "Aggiungi a Home") */
+export function eIPhone() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent);
+}
+
+/** La versione salvata per l'offline (es. "v1"), o null se non ancora pronta */
+export async function versioneOffline() {
+  if (!('caches' in window)) return null;
+  const nomi = await caches.keys();
+  const nostra = nomi.find((n) => n.startsWith('registro-lavoro-'));
+  return nostra ? nostra.replace('registro-lavoro-', '') : null;
+}

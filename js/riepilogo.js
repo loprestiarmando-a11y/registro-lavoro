@@ -1,0 +1,150 @@
+/* =========================================================
+   RIEPILOGO.JS – conteggi del mese
+   Regola concordata: si contano i GIORNI, non i singoli interventi.
+   - 3 trasferte lo stesso giorno      = 1 giorno di trasferta
+   - trasferta + indennità stesso giorno = conta solo la trasferta
+   - mansioni superiori                = 1 giorno se almeno un intervento ce l'ha
+   - chiamate in reperibilità          = ogni intervento conta come 1 chiamata
+   ========================================================= */
+
+import { leggiImpostazioni, leggiGiornate, leggiInterventi } from './storage.js';
+import { infoGiorno } from './turni.js';
+import { aISO, NOMI_MESI, maiuscola } from './date.js';
+
+// ---- Mese mostrato (parte dal mese corrente) ----
+const adesso = new Date();
+let anno = adesso.getFullYear();
+let mese = adesso.getMonth();   // 0 = gennaio
+
+/** Sposta il mese avanti (+1) o indietro (-1) */
+function cambiaMese(direzione) {
+  mese += direzione;
+  if (mese > 11) { mese = 0; anno++; }
+  if (mese < 0)  { mese = 11; anno--; }
+  disegnaRiepilogo();
+}
+
+/** Numero del giorno da una data "AAAA-MM-GG" → 5 */
+const numeroGiorno = (iso) => Number(iso.slice(8, 10));
+
+/** Da un elenco di date tolgo i doppioni e le metto in ordine */
+const giorniUnici = (date) => [...new Set(date)].sort().map(numeroGiorno);
+
+/**
+ * Calcola tutti i conteggi del mese.
+ * Ogni voce è un elenco di NUMERI DI GIORNO (es. [1, 5, 12]),
+ * così posso mostrare sia il totale sia quali giorni.
+ */
+export function calcolaRiepilogo(annoScelto, meseScelto) {
+  const prefisso = `${annoScelto}-${String(meseScelto + 1).padStart(2, '0')}`;
+  const interventi = leggiInterventi().filter((i) => i.data.startsWith(prefisso));
+  const giornate = leggiGiornate();
+  const imp = leggiImpostazioni();
+
+  const dateTrasferta = interventi.filter((i) => i.tipo === 'trasferta').map((i) => i.data);
+  const dateIndennita = interventi.filter((i) => i.tipo === 'indennita').map((i) => i.data);
+  const chiamate = interventi.filter((i) => i.reperibilita);
+
+  // Giorni di reperibilità, ferie e malattia: guardo ogni giorno del mese
+  const reperibile = [];
+  const ferie = [];
+  const malattia = [];
+  const giorniNelMese = new Date(annoScelto, meseScelto + 1, 0).getDate();
+  for (let g = 1; g <= giorniNelMese; g++) {
+    const iso = aISO(new Date(annoScelto, meseScelto, g));
+    if (giornate[iso]?.tipo === 'ferie') ferie.push(g);
+    if (giornate[iso]?.tipo === 'malattia') malattia.push(g);
+    if (imp.squadra && infoGiorno(iso, imp, giornate).reperibile) reperibile.push(g);
+  }
+
+  const trasferte = giorniUnici(dateTrasferta);
+  // Se nello stesso giorno ci sono trasferta E indennità, VINCE LA TRASFERTA:
+  // quel giorno non viene contato tra le indennità.
+  const tuttiGiorniIndennita = giorniUnici(dateIndennita);
+  const indennita = tuttiGiorniIndennita.filter((g) => !trasferte.includes(g));
+
+  return {
+    trasferte,
+    indennita,
+    mansioni: giorniUnici(interventi.filter((i) => i.mansioniSuperiori).map((i) => i.data)),
+    reperibile,
+    chiamate: chiamate.length,
+    giorniChiamate: giorniUnici(chiamate.map((i) => i.data)),
+    ferie,
+    malattia,
+    totaleInterventi: interventi.length,
+    // Giorni con sia trasferta sia indennità (contati solo come trasferta)
+    doppi: trasferte.filter((g) => tuttiGiorniIndennita.includes(g)),
+    squadraScelta: Boolean(imp.squadra),
+  };
+}
+
+/** Testo "giorni: 1, 5, 12" sotto un riquadro */
+function testoGiorni(giorni) {
+  if (giorni.length === 0) return '';
+  return `<p class="tile-giorni">gg ${giorni.join(', ')}</p>`;
+}
+
+/** Un riquadro con il numero grande */
+function htmlTile({ icona, classe, titolo, valore, unita, giorni = [], extra = '' }) {
+  return `
+    <div class="tile ${classe}">
+      <p class="tile-titolo"><span class="tile-icona">${icona}</span>${titolo}</p>
+      <p class="tile-valore">${valore}<span class="tile-unita">${unita}</span></p>
+      ${testoGiorni(giorni)}
+      ${extra}
+    </div>
+  `;
+}
+
+const giorniParola = (n) => (n === 1 ? 'giorno' : 'giorni');
+
+/** Disegna la schermata Riepilogo */
+export function disegnaRiepilogo() {
+  const contenitore = document.getElementById('contenuto-riepilogo');
+  const r = calcolaRiepilogo(anno, mese);
+
+  // Nota sotto le indennità: giorni con entrambe, contati come trasferta
+  const notaDoppi = r.doppi.length
+    ? `<p class="nota-doppi">gg ${r.doppi.join(', ')}: anche trasferta → contati come trasferta</p>`
+    : '';
+
+  contenitore.innerHTML = `
+    <div class="card mese-selettore">
+      <button type="button" class="cal-freccia" data-direzione="-1" aria-label="Mese precedente">‹</button>
+      <p class="cal-mese">${maiuscola(NOMI_MESI[mese])} ${anno}</p>
+      <button type="button" class="cal-freccia" data-direzione="1" aria-label="Mese successivo">›</button>
+    </div>
+
+    <p class="etichetta titolo-sezione">Lavoro</p>
+    <div class="griglia-tile">
+      ${htmlTile({ icona: '🚆', classe: 'tile-trasferta', titolo: 'Trasferte', valore: r.trasferte.length, unita: giorniParola(r.trasferte.length), giorni: r.trasferte })}
+      ${htmlTile({ icona: '🛤️', classe: 'tile-indennita', titolo: 'Indennità di linea', valore: r.indennita.length, unita: giorniParola(r.indennita.length), giorni: r.indennita, extra: notaDoppi })}
+      ${htmlTile({ icona: '⭐', classe: 'tile-mansioni', titolo: 'Mansioni superiori', valore: r.mansioni.length, unita: giorniParola(r.mansioni.length), giorni: r.mansioni })}
+      ${htmlTile({ icona: '🔧', classe: 'tile-totale', titolo: 'Interventi totali', valore: r.totaleInterventi, unita: r.totaleInterventi === 1 ? 'uscita' : 'uscite' })}
+    </div>
+
+    <p class="etichetta titolo-sezione">Reperibilità</p>
+    <div class="griglia-tile">
+      ${htmlTile({ icona: '📟', classe: 'tile-rep', titolo: 'Giorni reperibile', valore: r.squadraScelta ? r.reperibile.length : '–', unita: r.squadraScelta ? giorniParola(r.reperibile.length) : '', giorni: r.reperibile })}
+      ${htmlTile({ icona: '📞', classe: 'tile-chiamate', titolo: 'Chiamate', valore: r.chiamate, unita: r.chiamate === 1 ? 'chiamata' : 'chiamate', giorni: r.giorniChiamate })}
+    </div>
+
+    <p class="etichetta titolo-sezione">Assenze</p>
+    <div class="griglia-tile">
+      ${htmlTile({ icona: '🌴', classe: 'tile-ferie', titolo: 'Ferie', valore: r.ferie.length, unita: giorniParola(r.ferie.length), giorni: r.ferie })}
+      ${htmlTile({ icona: '🤒', classe: 'tile-malattia', titolo: 'Malattia', valore: r.malattia.length, unita: giorniParola(r.malattia.length), giorni: r.malattia })}
+    </div>
+
+    <p class="nota-conteggio">
+      Trasferte, indennità e mansioni superiori si contano a <b>giorni</b>:
+      più interventi nello stesso giorno valgono 1. Se in un giorno ci sono sia
+      trasferta sia indennità, conta come <b>trasferta</b>. Le chiamate in reperibilità
+      si contano una per intervento.
+    </p>
+  `;
+
+  contenitore.querySelectorAll('[data-direzione]').forEach((pulsante) => {
+    pulsante.addEventListener('click', () => cambiaMese(Number(pulsante.dataset.direzione)));
+  });
+}

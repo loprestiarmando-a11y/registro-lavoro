@@ -1,0 +1,1678 @@
+/* =========================================================
+   STILE DELL'APP – tema scuro
+   Tutti i colori sono raccolti qui sotto nelle "variabili":
+   per cambiare un colore in tutta l'app basta cambiarlo qui.
+   ========================================================= */
+
+:root {
+  /* Sfondi */
+  --sfondo:            #0d1117;   /* sfondo generale, quasi nero-blu */
+  --sfondo-card:       #161b22;   /* riquadri */
+  --sfondo-card-alto:  #1f2630;   /* riquadri in risalto / campi */
+  --bordo:             #2a313c;
+
+  /* Testi */
+  --testo:             #e6edf3;
+  --testo-secondario:  #8b949e;
+
+  /* Colore principale dell'app (pulsanti, scheda attiva) */
+  --accento:           #3b82f6;
+  --accento-chiaro:    #60a5fa;
+
+  /* Colori dei turni (usati dal calendario, passo 2) */
+  --turno-mn:          #f5f7fa;   /* M e N: bianco */
+  --turno-p:           #facc15;   /* P / reperibilità: giallo */
+  --turno-riposo:      #ef4444;   /* RGLS e Rise: rosso */
+
+  /* Misure */
+  --raggio:            16px;      /* arrotondamento degli angoli */
+  --altezza-nav:       68px;
+}
+
+/* ---------- Impostazioni di base ---------- */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent; /* niente lampo blu al tocco */
+}
+
+/* min-height (e non height): così la pagina si allunga con il contenuto
+   e lo spazio in fondo per la barra di navigazione resta DOPO l'ultima card */
+html, body {
+  min-height: 100%;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--sfondo);
+  color: var(--testo);
+  font-size: 16px;
+  line-height: 1.5;
+  /* lascia spazio in basso per la barra di navigazione */
+  padding-bottom: calc(var(--altezza-nav) + env(safe-area-inset-bottom));
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+/* ---------- Intestazione ---------- */
+.intestazione {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(14px + env(safe-area-inset-top)) 20px 14px;
+  /* effetto vetro smerigliato */
+  background: rgba(13, 17, 23, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--bordo);
+}
+
+.intestazione h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.badge-squadra {
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--sfondo-card-alto);
+  border: 1px solid var(--bordo);
+  color: var(--testo-secondario);
+}
+
+/* ---------- Contenuto e schermate ---------- */
+.contenuto {
+  max-width: 600px;          /* sul PC non si allarga troppo */
+  margin: 0 auto;
+  padding: 20px 16px;
+}
+
+/* Le schermate sono nascoste, tranne quella "attiva" */
+.schermata {
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.schermata.attiva {
+  display: flex;
+  animation: comparsa 0.25s ease;
+}
+
+@keyframes comparsa {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- Riquadri (card) ---------- */
+.card {
+  background: var(--sfondo-card);
+  border: 1px solid var(--bordo);
+  border-radius: var(--raggio);
+  padding: 20px;
+}
+
+/* Card in evidenza con leggera sfumatura blu */
+.card-evidenza {
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(59, 130, 246, 0.18), transparent 60%),
+    var(--sfondo-card);
+}
+
+.etichetta {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--testo-secondario);
+  margin-bottom: 8px;
+}
+
+.segnaposto {
+  color: var(--testo-secondario);
+  font-style: italic;
+}
+
+/* ---------- Pulsante grande ---------- */
+.pulsante-grande {
+  width: 100%;
+  min-height: 60px;
+  border-radius: var(--raggio);
+  background: linear-gradient(135deg, var(--accento), #2563eb);
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(59, 130, 246, 0.3);
+  transition: transform 0.1s ease, opacity 0.2s ease;
+}
+
+.pulsante-grande:active {
+  transform: scale(0.98);
+}
+
+.pulsante-grande:disabled {
+  opacity: 0.4;
+  box-shadow: none;
+  cursor: default;
+}
+
+/* ---------- Barra di navigazione in basso ---------- */
+.barra-navigazione {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  height: calc(var(--altezza-nav) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: rgba(22, 27, 34, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--bordo);
+}
+
+.nav-pulsante {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--testo-secondario);
+  transition: color 0.2s ease;
+}
+
+.nav-pulsante svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s ease;
+}
+
+/* Scheda attiva: colore accento e icona leggermente sollevata */
+.nav-pulsante.attivo {
+  color: var(--accento-chiaro);
+}
+
+.nav-pulsante.attivo svg {
+  transform: translateY(-2px);
+}
+
+/* =========================================================
+   PASSO 2 – Turni, schermata Oggi, calendario
+   ========================================================= */
+
+/* Contenitore che mette in colonna le card con uno spazio fra loro */
+.pila {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.testo-aiuto {
+  color: var(--testo-secondario);
+  margin-bottom: 16px;
+}
+
+.nota {
+  margin-top: 12px;
+  font-size: 0.9rem;
+  color: var(--testo-secondario);
+  padding-left: 10px;
+  border-left: 3px solid var(--accento);
+}
+
+/* ---------- Colori dei turni ----------
+   Ogni classe imposta due variabili: colore di sfondo e del testo */
+.turno-m, .turno-n { --colore-turno: var(--turno-mn);     --testo-turno: #0d1117; }
+.turno-p           { --colore-turno: var(--turno-p);      --testo-turno: #1a1400; }
+.turno-riposo      { --colore-turno: var(--turno-riposo); --testo-turno: #ffffff; }
+
+/* Il "gettone" colorato con la sigla del turno */
+.chip-turno {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: var(--colore-turno);
+  color: var(--testo-turno);
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.chip-grande {
+  min-width: 84px;
+  height: 84px;
+  border-radius: 22px;
+  font-size: 2.2rem;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--colore-turno) 35%, transparent);
+}
+
+.chip-piccolo {
+  min-width: 0;
+  width: 100%;
+  height: 20px;
+  padding: 0 2px;
+  border-radius: 6px;
+  font-size: 0.62rem;
+  letter-spacing: -0.02em;
+}
+
+.chip-mini {
+  display: inline-block;
+  min-width: 0;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border-radius: 4px;
+}
+
+/* ---------- Scelta squadra ---------- */
+.griglia-squadre {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.pulsante-squadra {
+  height: 64px;
+  border-radius: 14px;
+  background: var(--sfondo-card-alto);
+  border: 2px solid var(--bordo);
+  font-size: 1.5rem;
+  font-weight: 800;
+  transition: all 0.15s ease;
+}
+
+.pulsante-squadra:active {
+  transform: scale(0.95);
+}
+
+.pulsante-squadra.selezionata {
+  background: var(--accento);
+  border-color: var(--accento-chiaro);
+  box-shadow: 0 6px 20px rgba(59, 130, 246, 0.35);
+}
+
+.benvenuto-titolo {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+/* ---------- Schermata Oggi ---------- */
+.turno-hero {
+  position: relative;
+  overflow: hidden;
+  /* bagliore del colore del turno nell'angolo in alto */
+  background:
+    radial-gradient(130% 120% at 100% 0%, color-mix(in srgb, var(--colore-turno) 16%, transparent), transparent 55%),
+    var(--sfondo-card);
+}
+
+.hero-corpo {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 6px;
+}
+
+.hero-nome {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.hero-orario {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--testo-secondario);
+  font-variant-numeric: tabular-nums;
+}
+
+.badge-reperibile {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: var(--turno-p);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.badge-reperibile.piccolo {
+  margin-top: 0;
+  padding: 4px 8px;
+  font-size: 0.75rem;
+}
+
+.riga-domani {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+}
+
+.riga-domani-testo {
+  flex: 1;
+}
+
+.riga-domani .etichetta {
+  margin-bottom: 2px;
+}
+
+/* ---------- Calendario ---------- */
+.cal-card {
+  padding: 16px 12px;
+}
+
+.cal-testata {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.cal-mese {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.cal-freccia {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--sfondo-card-alto);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.cal-settimana,
+.cal-griglia {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+
+.cal-settimana {
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--testo-secondario);
+}
+
+.cal-giorno {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 3px;
+  border-radius: 10px;
+  background: var(--sfondo-card-alto);
+  border: 2px solid transparent;
+  transition: border-color 0.15s ease;
+}
+
+.cal-numero {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Oggi: numero blu e bordo blu */
+.cal-giorno.oggi {
+  border-color: var(--accento);
+}
+
+.cal-giorno.oggi .cal-numero {
+  color: var(--accento-chiaro);
+  font-weight: 800;
+}
+
+/* Giorno toccato */
+.cal-giorno.selezionato {
+  background: #2b3442;
+  border-color: var(--testo-secondario);
+}
+
+.cal-giorno.oggi.selezionato {
+  border-color: var(--accento-chiaro);
+}
+
+/* Riposo con reperibilità: puntino giallo nell'angolo */
+.cal-giorno.reperibile::after,
+.segno-reperibile {
+  background: var(--turno-p);
+}
+
+.cal-giorno.reperibile::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.segno-reperibile {
+  border-radius: 50%;
+  width: 10px;
+  height: 10px;
+}
+
+.cal-oggi {
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  color: var(--accento-chiaro);
+  font-weight: 600;
+}
+
+/* Dettaglio del giorno selezionato */
+.dettaglio-testa {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.dettaglio-titolo {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.dettaglio-giorno .etichetta {
+  margin-bottom: 0;
+}
+
+/* Legenda dei colori */
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: center;
+  font-size: 0.8rem;
+  color: var(--testo-secondario);
+}
+
+.legenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* =========================================================
+   PASSO 3 – Ferie, malattia, cambio turno
+   ========================================================= */
+
+/* Colori delle assenze */
+.turno-ferie    { --colore-turno: #22c55e; --testo-turno: #052e12; }  /* verde */
+.turno-malattia { --colore-turno: #a855f7; --testo-turno: #ffffff; }  /* viola */
+
+/* Giorno modificato a mano: puntino blu in alto a sinistra */
+.cal-giorno.modificato::before,
+.segno-modificato {
+  background: var(--accento-chiaro);
+}
+
+.cal-giorno.modificato::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.segno-modificato {
+  border-radius: 50%;
+  width: 10px;
+  height: 10px;
+}
+
+.nota-modifica {
+  border-left-color: var(--accento-chiaro);
+  color: var(--accento-chiaro);
+}
+
+/* ---------- Pannello "Modifica giornata" ---------- */
+.pannello-modifica {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--bordo);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pannello-modifica .etichetta {
+  margin-bottom: 0;
+}
+
+.griglia-azioni {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.azione {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 6px;
+  border-radius: 14px;
+  background: var(--sfondo-card-alto);
+  border: 1px solid var(--bordo);
+  font-size: 1.4rem;
+  transition: transform 0.1s ease;
+}
+
+.azione span {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--testo);
+}
+
+.azione:active,
+.pulsante-primario:active,
+.pulsante-secondario:active,
+.scelta-turno:active {
+  transform: scale(0.96);
+}
+
+/* Scelta del nuovo turno */
+.griglia-scelta-turno {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.scelta-turno {
+  min-width: 0;
+  height: 52px;
+  font-size: 0.95rem;
+  border: 3px solid transparent;
+}
+
+.scelta-turno.attuale {
+  border-color: var(--accento-chiaro);
+}
+
+/* Campi di inserimento */
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: var(--testo-secondario);
+}
+
+.campo input {
+  font: inherit;
+  font-size: 1rem;
+  color: var(--testo);
+  background: var(--sfondo-card-alto);
+  border: 1px solid var(--bordo);
+  border-radius: 12px;
+  padding: 12px 14px;
+  min-height: 50px;
+  color-scheme: dark;   /* calendarietto del browser scuro */
+}
+
+.campo input:focus {
+  outline: 2px solid var(--accento);
+  outline-offset: 1px;
+}
+
+/* Pulsanti normali */
+.riga-pulsanti {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.pulsante-primario,
+.pulsante-secondario {
+  min-height: 50px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-weight: 700;
+  transition: transform 0.1s ease;
+}
+
+.pulsante-primario {
+  background: var(--accento);
+  color: #fff;
+}
+
+.pulsante-secondario {
+  background: var(--sfondo-card-alto);
+  border: 1px solid var(--bordo);
+}
+
+.largo {
+  width: 100%;
+}
+
+/* =========================================================
+   PASSO 4 – Interventi
+   ========================================================= */
+
+.testo-vuoto {
+  text-align: center;
+  color: var(--testo-secondario);
+  font-size: 0.9rem;
+  padding: 8px 0;
+}
+
+.titolo-sezione {
+  margin: 4px 0 -6px 4px;
+}
+
+.testo-giallo {
+  color: var(--turno-p);
+  font-weight: 700;
+}
+
+/* ---------- Card di un intervento ---------- */
+.card-intervento {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--sfondo-card);
+  border: 1px solid var(--bordo);
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.card-intervento:active {
+  transform: scale(0.98);
+  border-color: var(--accento);
+}
+
+/* Dentro il dettaglio del calendario le card sono un po' più chiare */
+.dettaglio-giorno .card-intervento {
+  background: var(--sfondo-card-alto);
+}
+
+.ci-testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ci-orario {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ci-orario small {
+  color: var(--testo-secondario);
+  font-weight: 600;
+}
+
+.ci-data {
+  font-size: 0.85rem;
+  color: var(--testo-secondario);
+}
+
+.ci-luoghi {
+  font-weight: 600;
+}
+
+.ci-luoghi .freccia {
+  color: var(--testo-secondario);
+}
+
+.ci-motivo {
+  font-size: 0.9rem;
+  color: var(--testo-secondario);
+  /* massimo 2 righe, poi "…" */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.badge-tipo {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.tipo-trasferta { background: rgba(59, 130, 246, 0.18); color: var(--accento-chiaro); }
+.tipo-indennita { background: rgba(20, 184, 166, 0.18); color: #2dd4bf; }
+
+.ci-tag {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag {
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--sfondo-card-alto);
+  border: 1px solid var(--bordo);
+}
+
+.tag-rep  { color: var(--turno-p); }
+.tag-mans { color: #fb923c; }
+
+/* Pallino "ci sono interventi" nel calendario */
+.cal-pallino {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2dd4bf;
+  margin-top: -1px;
+}
+
+.sezione-interventi-giorno {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--bordo);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sezione-interventi-giorno .etichetta {
+  margin-bottom: 0;
+}
+
+/* ---------- Foglio del modulo (sale dal basso) ---------- */
+.contenitore-foglio {
+  display: none;
+}
+
+.contenitore-foglio.aperto {
+  display: block;
+}
+
+/* Quando il foglio è aperto la pagina sotto non scorre */
+body.foglio-aperto {
+  overflow: hidden;
+}
+
+.foglio-sfondo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.6);
+  animation: dissolvenza 0.2s ease;
+}
+
+.foglio {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 51;
+  max-width: 600px;
+  margin: 0 auto;
+  max-height: 94vh;
+  max-height: 94dvh;
+  overflow-y: auto;
+  background: var(--sfondo);
+  border: 1px solid var(--bordo);
+  border-bottom: none;
+  border-radius: 22px 22px 0 0;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  animation: sali 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes sali {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+@keyframes dissolvenza {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.foglio-testa {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  padding: 12px 12px;
+  background: rgba(13, 17, 23, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--bordo);
+}
+
+.foglio-testa h2 {
+  text-align: center;
+  font-size: 1.1rem;
+}
+
+.foglio-chiudi {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--sfondo-card-alto);
+  font-size: 1.1rem;
+}
+
+/* ---------- Campi del modulo ---------- */
+.modulo {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 18px 16px 0;
+}
+
+.campo textarea {
+  font: inherit;
+  color: var(--testo);
+  background: var(--sfondo-card-alto);
+  border: 1px solid var(--bordo);
+  border-radius: 12px;
+  padding: 12px 14px;
+  resize: vertical;
+}
+
+.campo textarea:focus {
+  outline: 2px solid var(--accento);
+  outline-offset: 1px;
+}
+
+.info-giorno {
+  margin-top: -10px;
+  font-size: 0.85rem;
+  color: var(--testo-secondario);
+}
+
+.riga-due {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Scelta Trasferta / Indennità: due grandi pulsanti */
+.scelta-tipo-griglia {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.scelta-tipo input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.scelta-tipo span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 58px;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--sfondo-card-alto);
+  border: 2px solid var(--bordo);
+  color: var(--testo);
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  transition: all 0.15s ease;
+}
+
+.scelta-tipo input:checked + span {
+  border-color: var(--accento);
+  background: rgba(59, 130, 246, 0.15);
+  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.25);
+}
+
+.scelta-tipo input:focus-visible + span {
+  outline: 2px solid var(--accento-chiaro);
+}
+
+/* Luoghi / tappe */
+.elenco-luoghi {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.riga-luogo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.numero-tappa {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accento);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.riga-luogo input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: var(--testo);
+  background: var(--sfondo-card-alto);
+  border: 1px solid var(--bordo);
+  border-radius: 12px;
+  padding: 12px 14px;
+  min-height: 50px;
+}
+
+.riga-luogo input:focus {
+  outline: 2px solid var(--accento);
+  outline-offset: 1px;
+}
+
+.rimuovi-luogo {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--testo-secondario);
+  background: var(--sfondo-card-alto);
+}
+
+/* Interruttori sì/no */
+.interruttore {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--sfondo-card);
+  border: 1px solid var(--bordo);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.interruttore input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.levetta {
+  position: relative;
+  flex-shrink: 0;
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--bordo);
+  transition: background 0.2s ease;
+}
+
+.levetta::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s ease;
+}
+
+.interruttore input:checked + .levetta {
+  background: var(--accento);
+}
+
+.interruttore input:checked + .levetta::after {
+  transform: translateX(22px);
+}
+
+.errore {
+  color: #f87171;
+  font-weight: 600;
+  min-height: 1em;
+  margin-bottom: -8px;
+}
+
+.errore:empty {
+  display: none;
+}
+
+.pulsante-pericolo {
+  min-height: 50px;
+  border-radius: 12px;
+  color: #f87171;
+  font-weight: 700;
+  border: 1px solid rgba(248, 113, 113, 0.4);
+}
+
+/* ---------- Finestra di conferma / avviso ---------- */
+.contenitore-dialogo {
+  display: none;
+}
+
+.contenitore-dialogo.aperto {
+  display: block;
+}
+
+.dialogo-sfondo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;           /* sopra anche al foglio del modulo */
+  background: rgba(0, 0, 0, 0.65);
+  animation: dissolvenza 0.15s ease;
+}
+
+.dialogo {
+  position: fixed;
+  z-index: 61;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(88vw, 380px);
+  padding: 22px 18px 18px;
+  border-radius: 20px;
+  background: var(--sfondo-card);
+  border: 1px solid var(--bordo);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  animation: comparsa-dialogo 0.18s ease;
+}
+
+@keyframes comparsa-dialogo {
+  from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+.dialogo-titolo {
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.dialogo-testo {
+  margin-top: 6px;
+  text-align: center;
+  color: var(--testo-secondario);
+}
+
+.dialogo .riga-pulsanti {
+  margin-top: 20px;
+}
+
+.riga-pulsanti.singolo {
+  grid-template-columns: 1fr;
+}
+
+.pulsante-rosso {
+  min-height: 50px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-weight: 700;
+  background: #dc2626;
+  color: #fff;
+}
+
+.pulsante-rosso:active {
+  transform: scale(0.96);
+}
+
+/* ---------- Suggerimenti dei luoghi già usati ---------- */
+.campo-luogo {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.suggerimenti {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--sfondo-card-alto);
+  border: 1px solid var(--accento);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+
+.suggerimenti[hidden] {
+  display: none;
+}
+
+.suggerimento {
+  text-align: left;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.suggerimento:active,
+.suggerimento:hover {
+  background: rgba(59, 130, 246, 0.18);
+}
+
+/* =========================================================
+   PASSO 5 – Storico, ricerca e filtri
+   ========================================================= */
+
+.filtri-storico {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Barra di ricerca con la lente */
+.barra-ricerca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  min-height: 52px;
+  border-radius: 14px;
+  background: var(--sfondo-card);
+  border: 1px solid var(--bordo);
+  transition: border-color 0.15s ease;
+}
+
+.barra-ricerca:focus-within {
+  border-color: var(--accento);
+}
+
+.barra-ricerca svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--testo-secondario);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.barra-ricerca input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: var(--testo);
+  background: none;
+  border: none;
+  outline: none;
+  padding: 12px 0;
+  color-scheme: dark;
+}
+
+/* Menu dei mesi */
+#filtro-mese {
+  width: 100%;
+  min-height: 48px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--testo);
+  background: var(--sfondo-card);
+  border: 1px solid var(--bordo);
+  border-radius: 14px;
+  padding: 0 14px;
+  color-scheme: dark;
+}
+
+/* Pulsanti filtro per tipo */
+.filtro-tipo {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.filtro-tipo::-webkit-scrollbar {
+  display: none;
+}
+
+.chip-filtro {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--sfondo-card);
+  border: 1px solid var(--bordo);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--testo-secondario);
+  transition: all 0.15s ease;
+}
+
+.chip-filtro.attivo {
+  background: var(--accento);
+  border-color: var(--accento);
+  color: #fff;
+}
+
+.conteggio-risultati {
+  font-size: 0.85rem;
+  color: var(--testo-secondario);
+  text-align: right;
+  margin-bottom: -8px;
+}
+
+.titolo-mese {
+  margin: 8px 0 -8px 4px;
+}
+
+/* Luogo trovato dalla ricerca */
+.ci-luoghi mark {
+  background: rgba(250, 204, 21, 0.25);
+  color: var(--turno-p);
+  border-radius: 4px;
+  padding: 0 3px;
+}
+
+/* Messaggio quando non c'è niente */
+.stato-vuoto {
+  text-align: center;
+  padding: 32px 20px;
+}
+
+.stato-vuoto-icona {
+  font-size: 2.2rem;
+  margin-bottom: 6px;
+}
+
+.stato-vuoto .testo-aiuto {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+}
+
+/* I 4 filtri tipo stanno tutti in una riga sul telefono */
+.chip-filtro {
+  flex: 1 1 auto;
+  padding: 0 8px;
+  font-size: 0.85rem;
+}
+
+/* =========================================================
+   PASSO 6 – Riepilogo mensile
+   ========================================================= */
+
+.mese-selettore {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+}
+
+.griglia-tile {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* Riquadro con un numero: il colore è solo sulla barretta a sinistra,
+   numeri e testi restano bianchi/grigi per essere leggibili */
+.tile {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 14px 14px 18px;
+  border-radius: 16px;
+  background: var(--sfondo-card);
+  border: 1px solid var(--bordo);
+}
+
+.tile::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--colore-tile, var(--accento));
+}
+
+.tile-trasferta { --colore-tile: var(--accento-chiaro); }
+.tile-indennita { --colore-tile: #2dd4bf; }
+.tile-mansioni  { --colore-tile: #fb923c; }
+.tile-totale    { --colore-tile: var(--testo-secondario); }
+.tile-rep       { --colore-tile: var(--turno-p); }
+.tile-chiamate  { --colore-tile: var(--turno-p); }
+.tile-ferie     { --colore-tile: #22c55e; }
+.tile-malattia  { --colore-tile: #a855f7; }
+
+.tile-titolo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--testo-secondario);
+  line-height: 1.25;
+}
+
+.tile-icona {
+  font-size: 1rem;
+}
+
+.tile-valore {
+  margin-top: 6px;
+  font-size: 2.1rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile-unita {
+  margin-left: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--testo-secondario);
+  letter-spacing: 0;
+}
+
+.tile-giorni {
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: var(--testo-secondario);
+  line-height: 1.35;
+}
+
+.avviso-conflitto {
+  border-color: rgba(250, 204, 21, 0.5);
+  background: rgba(250, 204, 21, 0.08);
+  font-size: 0.9rem;
+}
+
+.nota-conteggio {
+  font-size: 0.8rem;
+  color: var(--testo-secondario);
+  text-align: center;
+  padding: 0 8px;
+}
+
+.nota-doppi {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  line-height: 1.3;
+  color: var(--accento-chiaro);
+}
+
+/* =========================================================
+   PASSO 7 – Backup
+   ========================================================= */
+
+.pila-pulsanti {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pila-pulsanti button {
+  text-align: left;
+  padding: 0 16px;
+}
+
+.stato-backup {
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-bottom: 8px;
+}
+
+.stato-backup.verde  { color: #4ade80; }
+.stato-backup.giallo { color: var(--turno-p); }
+.stato-backup.rosso  { color: #f87171; }
+
+/* Promemoria nella schermata Oggi */
+.promemoria {
+  border-color: rgba(250, 204, 21, 0.45);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(250, 204, 21, 0.12), transparent 60%),
+    var(--sfondo-card);
+}
+
+.promemoria-titolo {
+  font-weight: 800;
+  font-size: 1.05rem;
+  margin-bottom: 2px;
+}
+
+.promemoria .testo-aiuto {
+  margin-bottom: 12px;
+}
+
+/* =========================================================
+   PASSO 8 – Salto di riga e tabella dei turni
+   ========================================================= */
+
+.testo-aiuto.piccolo {
+  font-size: 0.85rem;
+  margin-bottom: 10px;
+}
+
+.riga-variazione {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  background: var(--sfondo-card-alto);
+  border: 1px solid var(--bordo);
+  font-size: 0.9rem;
+}
+
+.nuova-variazione {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--bordo);
+}
+
+.nuova-variazione .info-giorno {
+  margin-top: -6px;
+}
+
+.nuova-variazione > .campo {
+  margin-bottom: -6px;
+}
+
+.pulsante-squadra.piccolo {
+  height: 52px;
+  font-size: 1.25rem;
+}
+
+/* Tabella: 1 colonna per il nome riga + 7 giorni */
+.tabella-schema {
+  display: grid;
+  grid-template-columns: 22px repeat(7, 1fr);
+  gap: 5px;
+  align-items: center;
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--testo-secondario);
+  text-transform: capitalize;
+}
+
+.nome-riga {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--testo);
+}
+
+.cella-schema {
+  min-width: 0;
+  width: 100%;
+  height: 40px;
+  padding: 0 2px;
+  border-radius: 9px;
+  font-size: 0.66rem;
+  border: 3px solid transparent;
+}
+
+.cella-schema.scelta {
+  border-color: var(--accento-chiaro);
+  box-shadow: 0 0 0 2px var(--sfondo-card);
+}
+
+.scelta-cella {
+  margin: 14px 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.avviso-piccolo {
+  margin: 14px 0;
+  font-size: 0.8rem;
+  color: var(--testo-secondario);
+}
+
+/* Tabelle con data di inizio (solo futuro) */
+.lucchetto {
+  width: 44px;
+  text-align: center;
+  font-size: 1rem;
+  opacity: 0.7;
+}
+
+.elenco-tabelle {
+  margin-top: 14px;
+}
+
+span.cella-schema {
+  display: inline-flex;
+  height: 34px;
+}
+
+.card-bozza {
+  border-color: var(--accento);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card-bozza .info-giorno {
+  margin-top: -6px;
+}
+
+.card-bozza .scelta-cella {
+  margin: 0;
+}
+
+.spazio-sotto {
+  margin-bottom: 4px;
+}
+
+/* =========================================================
+   PASSO 9 – App installabile e offline
+   ========================================================= */
+
+.riga-versione {
+  margin-bottom: 8px;
+}
+
+.riga-versione small {
+  color: var(--testo-secondario);
+}
+
+/* App installata su iPhone: la barra in alto è trasparente,
+   lascio spazio per l'orologio e la batteria */
+@media (display-mode: standalone) {
+  body {
+    overscroll-behavior-y: none;   /* niente "rimbalzo" che ricarica la pagina */
+  }
+}
+
+/* Pulsanti che vanno su due righe: un po' di spazio sopra e sotto */
+.pila-pulsanti button {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  line-height: 1.3;
+}
+
+/* Turni nel calendario del telefono */
+.selettore {
+  width: 100%;
+  min-height: 50px;
+  font: inherit;
+  color: var(--testo);
+  background: var(--sfondo-card-alto);
+  border: 1px solid var(--bordo);
+  border-radius: 12px;
+  padding: 0 14px;
+  color-scheme: dark;
+}
+
+.spazio-sopra {
+  margin-top: 12px;
+}
+
+.spiegazione {
+  margin-top: 14px;
+  font-size: 0.88rem;
+  color: var(--testo-secondario);
+}
+
+.spiegazione summary {
+  cursor: pointer;
+  color: var(--accento-chiaro);
+  font-weight: 600;
+  padding: 6px 0;
+}
+
+.spiegazione p {
+  margin-top: 8px;
+}
