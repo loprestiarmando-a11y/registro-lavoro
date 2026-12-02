@@ -1,0 +1,64 @@
+/* =========================================================
+   NOVITA.JS – riquadro "Novità" dopo un aggiornamento
+   Si apre UNA sola volta, alla prima apertura dopo che l'app
+   si è aggiornata a una versione con novità.
+
+   ➕ Per una nuova versione con modifiche all'app aggiungi
+      un blocco IN CIMA all'elenco (il primo è il più recente).
+      Se aggiorni solo i codici di accesso NON aggiungere niente:
+      così il riquadro non compare.
+   ========================================================= */
+
+export const NOVITA = [
+  {
+    versione: '2.02',
+    elenco: [
+      '📟 Cambi di reperibilità: nel Calendario tocca un giorno e scegli "Prendi" o "Cedi" la reperibilità. Il tuo turno resta uguale e puoi annotare il nome del collega.',
+      '♻️ Recuperi festività (7814): quando una festività cade su un RISE nasce un recupero da usare entro 90 giorni. Li trovi nella schermata Oggi con la scadenza.',
+      '♻️ Per usare un recupero: Calendario → tocca il giorno → "Recupero 7814". Il giorno diventa REC e il Riepilogo li conta.',
+      '🆕 Questo riquadro: dopo ogni aggiornamento ti mostra cosa è cambiato.',
+    ],
+  },
+];
+
+const CHIAVE_NOVITA_VISTE = 'registroLavoro.novitaViste';
+
+/**
+ * Mostra le novità se non sono ancora state viste su questo telefono.
+ * Chi installa l'app per la prima volta non le vede (per lui è tutto nuovo).
+ */
+export function mostraNovitaSeServe() {
+  const ultima = NOVITA[0];
+  if (!ultima) return;
+  const viste = localStorage.getItem(CHIAVE_NOVITA_VISTE);
+  if (viste === ultima.versione) return;
+
+  // Prima installazione: niente riquadro, segno solo come già viste
+  const usavaGiaLApp = localStorage.getItem('registroLavoro.impostazioni') !== null;
+  if (viste === null && !usavaGiaLApp) {
+    localStorage.setItem(CHIAVE_NOVITA_VISTE, ultima.versione);
+    return;
+  }
+
+  const contenitore = document.getElementById('dialogo');
+  contenitore.innerHTML = `
+    <div class="dialogo-sfondo"></div>
+    <div class="dialogo dialogo-novita" role="dialog" aria-modal="true">
+      <p class="novita-etichetta">Aggiornamento · versione ${ultima.versione}</p>
+      <p class="dialogo-titolo">Novità nell'app 🎉</p>
+      <ul class="elenco-novita">
+        ${ultima.elenco.map((voce) => `<li>${voce}</li>`).join('')}
+      </ul>
+      <button type="button" class="pulsante-primario largo" id="chiudi-novita">Ho capito</button>
+    </div>
+  `;
+  contenitore.classList.add('aperto');
+
+  const chiudi = () => {
+    localStorage.setItem(CHIAVE_NOVITA_VISTE, ultima.versione);
+    contenitore.classList.remove('aperto');
+    contenitore.innerHTML = '';
+  };
+  contenitore.querySelector('#chiudi-novita').addEventListener('click', chiudi);
+  contenitore.querySelector('.dialogo-sfondo').addEventListener('click', chiudi);
+}

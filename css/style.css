@@ -1786,3 +1786,114 @@ body.bloccato {
 .riga-accesso .pulsante-secondario {
   min-height: 42px;
 }
+
+/* =========================================================
+   Versione 2.02 – cambi reperibilità, recuperi 7814, novità
+   ========================================================= */
+
+/* Giornata di recupero (REC): rosa */
+.turno-rec { --colore-turno: #f472b6; --testo-turno: #3b0a24; }
+.tile-rec  { --colore-tile: #f472b6; }
+
+/* P con la reperibilità ceduta: chip più spento */
+.cal-giorno.rep-ceduta .chip-turno {
+  opacity: 0.45;
+}
+
+.nota-rep {
+  border-left-color: var(--turno-p);
+  color: var(--turno-p);
+}
+
+/* Ora i pulsanti "Modifica giornata" sono 4 */
+.griglia-azioni {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.azione {
+  padding: 12px 4px;
+}
+
+.azione span {
+  font-size: 0.72rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* Riquadro recuperi nella schermata Oggi */
+.riquadro-recuperi .etichetta {
+  margin-bottom: 10px;
+}
+
+.elenco-recuperi {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.recupero {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--sfondo-card-alto);
+  border-left: 4px solid #f472b6;
+}
+
+.recupero-festa {
+  font-weight: 700;
+}
+
+.recupero-festa small {
+  font-weight: 600;
+  color: var(--testo-secondario);
+}
+
+.recupero-stato {
+  font-size: 0.85rem;
+  color: var(--testo-secondario);
+}
+
+.recupero.urgente { border-left-color: var(--turno-p); }
+.recupero.urgente .recupero-stato { color: var(--turno-p); font-weight: 700; }
+.recupero.scaduto { border-left-color: #f87171; opacity: 0.8; }
+.recupero.scaduto .recupero-stato { color: #f87171; font-weight: 700; }
+.recupero.in-arrivo { border-left-color: var(--bordo); }
+
+/* Riquadro "Novità" dopo un aggiornamento */
+.dialogo-novita {
+  width: min(92vw, 420px);
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.novita-etichetta {
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accento-chiaro);
+  margin-bottom: 4px;
+}
+
+.elenco-novita {
+  margin: 16px 0 20px;
+  padding-left: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.elenco-novita li {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--sfondo-card-alto);
+}
