@@ -22,7 +22,7 @@
    ========================================================= */
 
 export const CODICI = [
-  { nome: 'Mario', hash: '0af6c9e935c7a5c603ce9a325ff16aa5c2692ffef751656b2528369eaba0586a' },
-  { nome: 'Luca', hash: 'b7ff703c7d8bdfb61a4f9077d1b59c0b82600f90cf83e5c6d4aa34be47438ebe' },
-  { nome: 'Giulia', hash: '05cea7b25975c13721ea5192e9a9f880508235c4c9043e73e46b4a0c3b66fb8a' },
+  { nome: 'Gianmarco', hash: '404af75d69e96446999bae771b9afddf9ee4259d21256f32fc2ff8599ed7fdd5' },
+  { nome: 'Lorenzo', hash: 'bcd36cb5e76d87c788d1750dad5c3b210842c7787b482f09b46067cd63714a68' },
+  { nome: 'Armando', hash: '88342ca19bff6458b110fc6da6ad335471d918c9753602986dd2d90aee0b949f' },
 ];
