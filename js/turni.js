@@ -5,6 +5,7 @@
    ========================================================= */
 
 import { giorniTra, giornoSettimana, aggiungiGiorni, lunediDi } from './date.js';
+import { nomeFestivita } from './festivita.js';
 
 export const SQUADRE = ['A', 'B', 'C', 'D'];
 
@@ -25,15 +26,18 @@ export const TIPI_TURNO = {
   M:    { sigla: 'M',    nome: 'Mattina',    classe: 'turno-m' },
   P:    { sigla: 'P',    nome: 'Pomeriggio', classe: 'turno-p' },
   N:    { sigla: 'N',    nome: 'Notte',      classe: 'turno-n' },
+  G:    { sigla: 'G',    nome: 'Giornata',   classe: 'turno-g' },
   RISE: { sigla: 'RISE', nome: 'Riposo',     classe: 'turno-riposo', riposo: true },
   RGLS: { sigla: 'RGLS', nome: 'Riposo',     classe: 'turno-riposo', riposo: true },
+  // Festività: nei giorni festivi prende il posto di qualsiasi turno (sei libero)
+  FEST: { sigla: 'FEST', nome: 'Festività',  classe: 'turno-fest',   riposo: true },
   // Giornate di assenza (non vengono dalla tabella, le segni tu)
   FERIE:    { sigla: 'FER', nome: 'Ferie',    classe: 'turno-ferie',    assenza: true },
   MALATTIA: { sigla: 'MAL', nome: 'Malattia', classe: 'turno-malattia', assenza: true },
 };
 
 // I turni che puoi scegliere con "Cambio turno"
-export const TURNI_SCEGLIBILI = ['M', 'P', 'N', 'RISE', 'RGLS'];
+export const TURNI_SCEGLIBILI = ['M', 'P', 'N', 'G', 'RISE', 'RGLS'];
 
 /**
  * Quale riga della tabella usa la squadra in quella data.
@@ -88,8 +92,10 @@ export function turnoDaSchema(iso, imp) {
 
 /**
  * Il turno che fai davvero quel giorno.
- * Prima guardo se hai segnato ferie, malattia o un cambio turno;
- * altrimenti vale la tabella.
+ * 1. Se hai segnato ferie, malattia o un cambio turno, vale quello
+ *    (così puoi segnare un festivo in cui hai lavorato).
+ * 2. Nei giorni FESTIVI il turno diventa FEST: sei libero.
+ * 3. Altrimenti vale la tabella.
  * @param {object} giornate - le giornate speciali salvate
  */
 export function turnoEffettivo(iso, imp, giornate = {}) {
@@ -99,6 +105,7 @@ export function turnoEffettivo(iso, imp, giornate = {}) {
     if (speciale.tipo === 'malattia') return 'MALATTIA';
     if (speciale.tipo === 'cambio')   return speciale.turno;
   }
+  if (nomeFestivita(iso)) return 'FEST';
   return turnoDaSchema(iso, imp);
 }
 
@@ -122,6 +129,7 @@ export function infoGiorno(iso, imp, giornate = {}) {
     ...tipo,
     previsto: turnoDaSchema(iso, imp),          // turno della tabella
     modifica: giornate[iso] ? giornate[iso].tipo : null, // ferie / malattia / cambio
+    festa: nomeFestivita(iso),                  // es. "Natale", oppure null
     inizio: null,
     fine: null,
     iniziaGiornoPrima: false,   // vero per la N (parte alle 22 del giorno prima)
@@ -138,6 +146,9 @@ export function infoGiorno(iso, imp, giornate = {}) {
   } else if (codice === 'P') {
     info.inizio = '13:24';
     info.fine = '21:00';
+  } else if (codice === 'G') {
+    info.inizio = '08:30';
+    info.fine = '17:06';
   } else if (codice === 'N') {
     info.inizio = '22:00';
     info.fine = '05:36';
@@ -145,16 +156,25 @@ export function infoGiorno(iso, imp, giornate = {}) {
   }
 
   // ---- Reperibilità ----
-  // Sempre nei giorni P. Nel RGLS solo se cade di DOMENICA
-  // e il giorno prima (sabato) c'era un P.
+  // 1. Sempre nei giorni P.
+  // 2. Un FEST che ha preso il posto di un P (festività) resta reperibile:
+  //    per questa regola conta il turno della tabella.
+  // 3. Il RGLS di DOMENICA è reperibile se il sabato prima c'era un P:
+  //    vale il P della tabella anche se il sabato è diventato FEST
+  //    o l'hai cambiato a mano (ferie, malattia, cambio turno).
+  const turnoPerRegola = codice === 'FEST' && !giornate[iso] ? info.previsto : codice;
+  const isoIeri = aggiungiGiorni(iso, -1);
+  const sabatoEraP = turnoDaSchema(isoIeri, imp) === 'P' || ieri === 'P';
   const domenica = giornoSettimana(iso) === 6;
-  info.reperibile = codice === 'P' || (codice === 'RGLS' && domenica && ieri === 'P');
+  info.reperibile = turnoPerRegola === 'P'
+    || (turnoPerRegola === 'RGLS' && domenica && sabatoEraP);
 
   return info;
 }
 
 /** Testo dell'orario da mostrare, es. "07:00 – 14:36" o "Giornata di riposo" */
 export function testoOrario(info) {
+  if (info.codice === 'FEST') return info.festa ? `Festività · ${info.festa}` : 'Festività';
   if (info.riposo) return 'Giornata di riposo';
   if (info.assenza) return info.codice === 'FERIE' ? 'Giornata di ferie' : 'Giornata di malattia';
   return `${info.inizio} – ${info.fine}`;

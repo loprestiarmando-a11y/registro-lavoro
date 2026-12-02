@@ -83,6 +83,7 @@ export function disegnaHome() {
 
   // ---- Note sotto l'orario di oggi ----
   let note = '';
+  if (oggi.festa) note += `<p class="nota nota-festa">🎉 Oggi è festa: ${oggi.festa}</p>`;
   if (oggi.modifica === 'cambio') {
     note += `<p class="nota nota-modifica">Cambio turno · da tabella era ${TIPI_TURNO[oggi.previsto].sigla}</p>`;
   }

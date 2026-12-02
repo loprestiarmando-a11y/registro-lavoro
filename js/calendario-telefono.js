@@ -31,6 +31,7 @@ function eventoDelGiorno(info, includiRiposi) {
   const giorno = dataIcs(info.data);
   const dopo = dataIcs(aggiungiGiorni(info.data, 1));
   const rep = info.reperibile ? ' · reperibile' : '';
+  const festa = info.festa && info.codice !== 'FEST' ? ` · ${info.festa}` : '';
   let inizio;
   let fine;
   let titolo;
@@ -40,18 +41,23 @@ function eventoDelGiorno(info, includiRiposi) {
     inizio = `DTSTART;VALUE=DATE:${giorno}`;
     fine = `DTEND;VALUE=DATE:${dopo}`;
     titolo = info.nome;
+  } else if (info.codice === 'FEST') {
+    // Festività (giorno libero): sempre esportata
+    inizio = `DTSTART;VALUE=DATE:${giorno}`;
+    fine = `DTEND;VALUE=DATE:${dopo}`;
+    titolo = `FEST · ${info.festa}${rep}`;
   } else if (info.riposo) {
     // Riposi: solo se richiesti, oppure se sei reperibile (RGLS dopo P)
     if (!includiRiposi && !info.reperibile) return null;
     inizio = `DTSTART;VALUE=DATE:${giorno}`;
     fine = `DTEND;VALUE=DATE:${dopo}`;
-    titolo = `Riposo ${info.sigla}${rep}`;
+    titolo = `Riposo ${info.sigla}${rep}${festa}`;
   } else {
     // Turni di lavoro con orario. La N inizia la sera prima alle 22.
     const giornoInizio = info.iniziaGiornoPrima ? dataIcs(aggiungiGiorni(info.data, -1)) : giorno;
     inizio = `DTSTART:${giornoInizio}T${oraIcs(info.inizio)}`;
     fine = `DTEND:${giorno}T${oraIcs(info.fine)}`;
-    titolo = `Turno ${info.sigla} · ${info.nome}${rep}`;
+    titolo = `Turno ${info.sigla} · ${info.nome}${rep}${festa}`;
   }
 
   return [

@@ -13,7 +13,9 @@ import {
 import { disegnaImpostazioniTurni } from './impostazioni-turni.js';
 import { creaCalendarioIcs } from './calendario-telefono.js';
 import { scaricaFile } from './backup.js';
-import { avviso } from './dialogo.js';
+import { avviso, chiediConferma } from './dialogo.js';
+import { utenteCorrente, esci } from './accesso.js';
+import { protezioneHtml } from './utili.js';
 import { oggiISO } from './date.js';
 import {
   installazionePossibile, installaApp, appInstallata, eIPhone, versioneOffline,
@@ -148,6 +150,19 @@ export function disegnaImpostazioni() {
     avviso('File creato 📅', `${numeroEventi} turni pronti. Aprilo per aggiungerli al calendario.`);
   });
 
+  // Esci da questo dispositivo
+  const pulsanteEsci = contenitore.querySelector('#esci-dispositivo');
+  if (pulsanteEsci) {
+    pulsanteEsci.addEventListener('click', async () => {
+      const ok = await chiediConferma(
+        'Uscire da questo telefono?',
+        'Alla prossima apertura servirà di nuovo il codice. I tuoi dati restano salvati.',
+        'Esci',
+      );
+      if (ok) esci();
+    });
+  }
+
   // Pulsante "Installa l'app" (solo se Chrome lo permette)
   const pulsanteInstalla = contenitore.querySelector('#installa-app');
   if (pulsanteInstalla) pulsanteInstalla.addEventListener('click', installaApp);
@@ -185,11 +200,17 @@ function htmlSezioneApp() {
       </p>`;
   }
 
+  const utente = utenteCorrente();
   return `
     <div class="card">
       <p class="etichetta">App</p>
       <p id="versione-offline" class="riga-versione"></p>
       ${installazione}
+      ${utente ? `
+        <div class="riga-accesso">
+          <span>👤 Accesso come <b>${protezioneHtml(utente.nome)}</b></span>
+          <button type="button" class="pulsante-secondario" id="esci-dispositivo">Esci</button>
+        </div>` : ''}
     </div>
   `;
 }

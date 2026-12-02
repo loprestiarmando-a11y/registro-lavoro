@@ -1,0 +1,7 @@
+# File che NON vanno su GitHub
+
+# impostazioni dell'anteprima (solo per il PC)
+.claude/
+
+# script e guida per i codici: restano solo sul tuo PC
+strumenti/

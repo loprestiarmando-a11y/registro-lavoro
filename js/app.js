@@ -12,6 +12,7 @@ import { disegnaImpostazioni } from './impostazioni.js';
 import { disegnaStorico } from './storico.js';
 import { disegnaRiepilogo } from './riepilogo.js';
 import { avviaServiceWorker } from './pwa.js';
+import { assicuraAccesso } from './accesso.js';
 
 // Prendo dalla pagina tutti i pulsanti della barra in basso e tutte le schermate
 const pulsantiNav = document.querySelectorAll('.nav-pulsante');
@@ -76,6 +77,10 @@ window.addEventListener('vai-a-schermata', (evento) => {
 window.addEventListener('dati-aggiornati', aggiornaTutto);
 
 // ---- Avvio dell'app ----
-aggiornaTutto();
-chiediSpazioPersistente();
-avviaServiceWorker();   // offline + aggiornamenti automatici
+avviaServiceWorker();   // offline + aggiornamenti automatici (anche prima dell'accesso)
+
+// Prima il codice personale (o il dispositivo già riconosciuto), poi l'app
+assicuraAccesso().then(() => {
+  aggiornaTutto();
+  chiediSpazioPersistente();
+});

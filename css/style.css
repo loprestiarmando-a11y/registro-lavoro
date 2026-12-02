@@ -535,7 +535,7 @@ button {
    ========================================================= */
 
 /* Colori delle assenze */
-.turno-ferie    { --colore-turno: #22c55e; --testo-turno: #052e12; }  /* verde */
+.turno-ferie    { --colore-turno: #22d3ee; --testo-turno: #062a30; }  /* azzurro */
 .turno-malattia { --colore-turno: #a855f7; --testo-turno: #ffffff; }  /* viola */
 
 /* Giorno modificato a mano: puntino blu in alto a sinistra */
@@ -614,8 +614,8 @@ button {
 /* Scelta del nuovo turno */
 .griglia-scelta-turno {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
 }
 
 .scelta-turno {
@@ -1385,7 +1385,7 @@ body.foglio-aperto {
 .tile-totale    { --colore-tile: var(--testo-secondario); }
 .tile-rep       { --colore-tile: var(--turno-p); }
 .tile-chiamate  { --colore-tile: var(--turno-p); }
-.tile-ferie     { --colore-tile: #22c55e; }
+.tile-ferie     { --colore-tile: #22d3ee; }
 .tile-malattia  { --colore-tile: #a855f7; }
 
 .tile-titolo {
@@ -1675,4 +1675,114 @@ span.cella-schema {
 
 .spiegazione p {
   margin-top: 8px;
+}
+
+/* =========================================================
+   Turno G (giornata) e festività
+   ========================================================= */
+.turno-g    { --colore-turno: #86efac; --testo-turno: #052e12; }  /* verdino */
+.turno-fest { --colore-turno: #b91c1c; --testo-turno: #ffffff; }  /* rosso scuro */
+
+/* Giorno festivo nel calendario: numero in rosso */
+.cal-giorno.festivo .cal-numero,
+.segno-festivo {
+  color: #f87171;
+  font-weight: 800;
+}
+
+.segno-festivo {
+  font-size: 0.8rem;
+}
+
+.nota-festa {
+  border-left-color: #f87171;
+  color: #fca5a5;
+}
+
+/* =========================================================
+   Schermata di accesso con codice
+   ========================================================= */
+
+/* Finché il corpo è "bloccato" si vede SOLO la schermata di accesso */
+body.bloccato > :not(#schermata-accesso):not(#dialogo) {
+  display: none !important;
+}
+
+body.bloccato {
+  padding-bottom: 0;
+}
+
+.accesso {
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 40px 24px calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 14px;
+  text-align: center;
+}
+
+.accesso-logo {
+  width: 84px;
+  height: 84px;
+  border-radius: 22px;
+  margin: 0 auto 6px;
+  box-shadow: 0 12px 40px rgba(59, 130, 246, 0.35);
+}
+
+.accesso h1 {
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+}
+
+.accesso .testo-aiuto {
+  margin-bottom: 4px;
+}
+
+.campo-codice {
+  font: inherit;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--testo);
+  background: var(--sfondo-card);
+  border: 2px solid var(--bordo);
+  border-radius: 14px;
+  padding: 14px;
+  min-height: 60px;
+}
+
+.campo-codice:focus {
+  outline: none;
+  border-color: var(--accento);
+}
+
+.campo-codice::placeholder {
+  color: var(--bordo);
+  letter-spacing: 0.12em;
+}
+
+.accesso-nota {
+  font-size: 0.8rem;
+  color: var(--testo-secondario);
+}
+
+.riga-accesso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--bordo);
+}
+
+.riga-accesso .pulsante-secondario {
+  min-height: 42px;
 }

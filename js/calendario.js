@@ -67,6 +67,7 @@ function htmlGriglia(imp, giornate) {
     if (iso === giornoSelezionato) classi.push('selezionato');
     if (info.reperibile && info.codice !== 'P') classi.push('reperibile');
     if (info.modifica) classi.push('modificato');
+    if (info.festa) classi.push('festivo');
 
     html += `
       <button type="button" class="${classi.join(' ')}" data-data="${iso}">
@@ -127,7 +128,7 @@ function htmlModifica(info) {
       </div>
       ${info.modifica ? `
         <button type="button" class="pulsante-secondario largo" data-azione="ripristina">
-          ↺ Torna al turno della tabella (${TIPI_TURNO[info.previsto].sigla})
+          ↺ Torna al turno della tabella (${info.festa ? 'FEST' : TIPI_TURNO[info.previsto].sigla})
         </button>` : ''}
     </div>
   `;
@@ -138,6 +139,7 @@ function htmlDettaglio(imp, giornate) {
   const info = infoGiorno(giornoSelezionato, imp, giornate);
 
   let note = '';
+  if (info.festa) note += `<p class="nota nota-festa">🎉 Festività: ${info.festa}</p>`;
   if (info.modifica) {
     note += `<p class="nota nota-modifica">Modificato · da tabella era ${TIPI_TURNO[info.previsto].sigla}</p>`;
   }
@@ -226,8 +228,9 @@ function attivaPannelloModifica(contenitore) {
     pulsante.addEventListener('click', () => {
       const turno = pulsante.dataset.turno;
       modalita = null;
-      // Se scegli proprio il turno della tabella, non serve salvare un cambio
-      if (turno === info.previsto) salvaGiornate([giornoSelezionato], null);
+      // Se scegli proprio il turno della tabella non serve salvare un cambio
+      // (ma nei festivi sì: altrimenti tornerebbe FEST)
+      if (turno === info.previsto && !info.festa) salvaGiornate([giornoSelezionato], null);
       else salvaGiornate([giornoSelezionato], { tipo: 'cambio', turno });
     });
   });
@@ -265,6 +268,9 @@ export function disegnaCalendario() {
     <div class="legenda">
       <span><i class="chip-turno chip-mini turno-m"></i>M / N</span>
       <span><i class="chip-turno chip-mini turno-p"></i>P (reperibile)</span>
+      <span><i class="chip-turno chip-mini turno-g"></i>G</span>
+      <span><i class="chip-turno chip-mini turno-fest"></i>FEST</span>
+      <span><b class="segno-festivo">25</b>Giorno festivo</span>
       <span><i class="chip-turno chip-mini turno-riposo"></i>Riposo</span>
       <span><i class="chip-turno chip-mini turno-ferie"></i>Ferie</span>
       <span><i class="chip-turno chip-mini turno-malattia"></i>Malattia</span>
