@@ -10,8 +10,6 @@ import { oggiISO, aggiungiGiorni, formatoLungo, maiuscola } from './date.js';
 import { htmlSceltaSquadra, attivaSceltaSquadra } from './impostazioni.js';
 import { apriModulo, interventiDelGiorno, htmlCardIntervento, attivaCardInterventi } from './interventi.js';
 import { serveBackup, giorniDallUltimoBackup } from './backup.js';
-import { protezioneHtml } from './utili.js';
-import { htmlRiquadroRecuperi } from './recuperi.js';
 
 // Il pulsante "+ Nuovo intervento" apre il modulo con la data di oggi
 document.getElementById('pulsante-nuovo-intervento')
@@ -86,12 +84,6 @@ export function disegnaHome() {
   // ---- Note sotto l'orario di oggi ----
   let note = '';
   if (oggi.festa) note += `<p class="nota nota-festa">🎉 Oggi è festa: ${oggi.festa}</p>`;
-  if (oggi.cambioRep) {
-    const collega = oggi.cambioRep.collega ? ` (${protezioneHtml(oggi.cambioRep.collega)})` : '';
-    note += oggi.cambioRep.stato === 'presa'
-      ? `<p class="nota nota-rep">📟 Oggi fai la reperibilità di un collega${collega}</p>`
-      : `<p class="nota nota-rep">📟 Oggi la reperibilità la fa un collega${collega}</p>`;
-  }
   if (oggi.modifica === 'cambio') {
     note += `<p class="nota nota-modifica">Cambio turno · da tabella era ${TIPI_TURNO[oggi.previsto].sigla}</p>`;
   }
@@ -128,7 +120,5 @@ export function disegnaHome() {
       </div>
       ${domani.reperibile ? '<span class="badge-reperibile piccolo">Rep.</span>' : ''}
     </div>
-
-    ${htmlRiquadroRecuperi()}
   `;
 }

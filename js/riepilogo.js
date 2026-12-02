@@ -10,7 +10,6 @@
 import { leggiImpostazioni, leggiGiornate, leggiInterventi } from './storage.js';
 import { infoGiorno } from './turni.js';
 import { aISO, NOMI_MESI, maiuscola } from './date.js';
-import { recuperiUsatiNelMese } from './recuperi.js';
 
 // ---- Mese mostrato (parte dal mese corrente) ----
 const adesso = new Date();
@@ -104,7 +103,6 @@ const giorniParola = (n) => (n === 1 ? 'giorno' : 'giorni');
 export function disegnaRiepilogo() {
   const contenitore = document.getElementById('contenuto-riepilogo');
   const r = calcolaRiepilogo(anno, mese);
-  const recuperiMese = recuperiUsatiNelMese(`${anno}-${String(mese + 1).padStart(2, '0')}`);
 
   // Nota sotto le indennità: giorni con entrambe, contati come trasferta
   const notaDoppi = r.doppi.length
@@ -136,7 +134,6 @@ export function disegnaRiepilogo() {
     <div class="griglia-tile">
       ${htmlTile({ icona: '🌴', classe: 'tile-ferie', titolo: 'Ferie', valore: r.ferie.length, unita: giorniParola(r.ferie.length), giorni: r.ferie })}
       ${htmlTile({ icona: '🤒', classe: 'tile-malattia', titolo: 'Malattia', valore: r.malattia.length, unita: giorniParola(r.malattia.length), giorni: r.malattia })}
-      ${htmlTile({ icona: '♻️', classe: 'tile-rec', titolo: 'Recuperi 7814 usati', valore: recuperiMese.length, unita: giorniParola(recuperiMese.length), giorni: recuperiMese })}
     </div>
 
     <p class="nota-conteggio">

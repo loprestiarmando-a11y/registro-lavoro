@@ -3,17 +3,12 @@
    - frecce per cambiare mese e pulsante "Vai a oggi"
    - ogni giorno mostra il turno con il suo colore
    - toccando un giorno vedi i dettagli sotto il calendario
-     e puoi segnare ferie, malattia, cambio turno, recupero 7814
-     e i cambi di reperibilità con un collega
+     e puoi segnare ferie, malattia o un cambio turno
    ========================================================= */
 
-import {
-  leggiImpostazioni, leggiGiornate, salvaGiornate, leggiInterventi, salvaCambioReperibilita,
-} from './storage.js';
-import { recuperoDisponibile } from './recuperi.js';
-import { protezioneHtml } from './utili.js';
+import { leggiImpostazioni, leggiGiornate, salvaGiornate, leggiInterventi } from './storage.js';
 import { apriModulo, interventiDelGiorno, htmlCardIntervento, attivaCardInterventi } from './interventi.js';
-import { avviso, chiediConferma } from './dialogo.js';
+import { avviso } from './dialogo.js';
 import { infoGiorno, testoOrario, TIPI_TURNO, TURNI_SCEGLIBILI } from './turni.js';
 import {
   oggiISO, aISO, giornoSettimana, formatoLungo, maiuscola,
@@ -26,7 +21,7 @@ let annoVisibile = adesso.getFullYear();
 let meseVisibile = adesso.getMonth();      // 0 = gennaio … 11 = dicembre
 let giornoSelezionato = oggiISO();
 // Cosa stai modificando nel giorno selezionato:
-// null (niente), 'ferie', 'malattia', 'cambio' oppure 'rep' (cambio reperibilità)
+// null (niente), 'ferie', 'malattia' oppure 'cambio'
 let modalita = null;
 
 // Massimo di giorni di ferie/malattia inseribili in una volta (per sicurezza)
@@ -71,9 +66,8 @@ function htmlGriglia(imp, giornate) {
     if (iso === oggi) classi.push('oggi');
     if (iso === giornoSelezionato) classi.push('selezionato');
     if (info.reperibile && info.codice !== 'P') classi.push('reperibile');
-    if (info.modifica || info.cambioRep) classi.push('modificato');
+    if (info.modifica) classi.push('modificato');
     if (info.festa) classi.push('festivo');
-    if (info.codice === 'P' && !info.reperibile) classi.push('rep-ceduta');
 
     html += `
       <button type="button" class="${classi.join(' ')}" data-data="${iso}">
@@ -123,7 +117,7 @@ function htmlModifica(info) {
     `;
   }
 
-  // --- Nessuna modifica in corso: mostro i pulsanti ---
+  // --- Nessuna modifica in corso: mostro i 3 pulsanti ---
   return `
     <div class="pannello-modifica">
       <p class="etichetta">Modifica giornata</p>
@@ -131,7 +125,6 @@ function htmlModifica(info) {
         <button type="button" class="azione" data-azione="ferie">🌴<span>Ferie</span></button>
         <button type="button" class="azione" data-azione="malattia">🤒<span>Malattia</span></button>
         <button type="button" class="azione" data-azione="cambio">🔄<span>Cambio turno</span></button>
-        <button type="button" class="azione" data-azione="recupero">♻️<span>Recupero 7814</span></button>
       </div>
       ${info.modifica ? `
         <button type="button" class="pulsante-secondario largo" data-azione="ripristina">
@@ -164,100 +157,10 @@ function htmlDettaglio(imp, giornate) {
       </div>
       ${note}
       ${info.reperibile ? '<span class="badge-reperibile">● Reperibile</span>' : ''}
-      ${htmlReperibilita(info)}
       ${htmlInterventiGiorno()}
       ${htmlModifica(info)}
     </div>
   `;
-}
-
-/**
- * Sezione "Reperibilità" del giorno: prendere quella di un collega
- * o cedere la propria, senza cambiare il turno.
- */
-function htmlReperibilita(info) {
-  // Modulo aperto: nome del collega (facoltativo)
-  if (modalita === 'rep') {
-    const prendo = !info.reperibileDaRegola;
-    return `
-      <div class="pannello-modifica">
-        <p class="etichetta">${prendo ? 'Prendi la reperibilità di un collega' : 'Cedi la reperibilità a un collega'}</p>
-        <label class="campo">
-          <span>Collega (facoltativo)</span>
-          <input type="text" id="campo-collega" placeholder="Es. Mario" autocomplete="off">
-        </label>
-        <div class="riga-pulsanti">
-          <button type="button" class="pulsante-secondario" data-azione-rep="annulla">Annulla</button>
-          <button type="button" class="pulsante-primario" data-azione-rep="salva">Salva</button>
-        </div>
-      </div>
-    `;
-  }
-
-  // Cambio già segnato: lo descrivo e permetto di annullarlo
-  if (info.cambioRep) {
-    const collega = info.cambioRep.collega ? ` · ${protezioneHtml(info.cambioRep.collega)}` : '';
-    const testo = info.cambioRep.stato === 'presa'
-      ? `📟 Reperibilità presa da un collega${collega}`
-      : `📟 Reperibilità ceduta a un collega${collega}`;
-    return `
-      <div class="pannello-modifica">
-        <p class="etichetta">Reperibilità</p>
-        <p class="nota nota-rep">${testo}</p>
-        <button type="button" class="pulsante-secondario largo" data-azione-rep="togli">↺ Annulla il cambio di reperibilità</button>
-      </div>
-    `;
-  }
-
-  // Nessun cambio: pulsante per prenderla o cederla
-  return `
-    <div class="pannello-modifica">
-      <p class="etichetta">Reperibilità</p>
-      <button type="button" class="pulsante-secondario largo" data-azione-rep="apri">
-        ${info.reperibileDaRegola ? '📟 Cedi la reperibilità a un collega' : '📟 Prendi la reperibilità di un collega'}
-      </button>
-    </div>
-  `;
-}
-
-/** Collega i pulsanti della sezione Reperibilità */
-function attivaReperibilita(contenitore, info) {
-  contenitore.querySelectorAll('[data-azione-rep]').forEach((pulsante) => {
-    pulsante.addEventListener('click', () => {
-      const azione = pulsante.dataset.azioneRep;
-      if (azione === 'apri') {
-        modalita = 'rep';
-        disegnaCalendario();
-      } else if (azione === 'annulla') {
-        modalita = null;
-        disegnaCalendario();
-      } else if (azione === 'salva') {
-        const collega = contenitore.querySelector('#campo-collega').value.trim();
-        modalita = null;
-        salvaCambioReperibilita(giornoSelezionato, {
-          stato: info.reperibileDaRegola ? 'ceduta' : 'presa',
-          collega,
-        });
-      } else if (azione === 'togli') {
-        salvaCambioReperibilita(giornoSelezionato, null);
-      }
-    });
-  });
-}
-
-/** Segna il giorno come recupero 7814 (avvisa se non c'è un recupero disponibile) */
-async function segnaRecupero() {
-  if (!recuperoDisponibile(giornoSelezionato)) {
-    const ok = await chiediConferma(
-      'Nessun recupero disponibile',
-      'Per questo giorno non risulta un recupero 7814 maturato e non scaduto. Segnarlo lo stesso?',
-      'Segna',
-      false,
-    );
-    if (!ok) return;
-  }
-  modalita = null;
-  salvaGiornate([giornoSelezionato], { tipo: 'recupero' });
 }
 
 /** Gli interventi del giorno selezionato + pulsante per aggiungerne uno */
@@ -305,9 +208,7 @@ function attivaPannelloModifica(contenitore) {
     pulsante.addEventListener('click', () => {
       const azione = pulsante.dataset.azione;
 
-      if (azione === 'recupero') {
-        segnaRecupero();
-      } else if (azione === 'ferie' || azione === 'malattia' || azione === 'cambio') {
+      if (azione === 'ferie' || azione === 'malattia' || azione === 'cambio') {
         modalita = azione;          // apro il pannello giusto
         disegnaCalendario();
       } else if (azione === 'annulla') {
@@ -373,8 +274,7 @@ export function disegnaCalendario() {
       <span><i class="chip-turno chip-mini turno-riposo"></i>Riposo</span>
       <span><i class="chip-turno chip-mini turno-ferie"></i>Ferie</span>
       <span><i class="chip-turno chip-mini turno-malattia"></i>Malattia</span>
-      <span><i class="chip-turno chip-mini turno-rec"></i>Recupero 7814</span>
-      <span><i class="chip-mini segno-reperibile"></i>Reperibile (non P)</span>
+      <span><i class="chip-mini segno-reperibile"></i>Riposo reperibile</span>
       <span><i class="chip-mini segno-modificato"></i>Modificato</span>
     </div>
   `;
@@ -394,7 +294,6 @@ export function disegnaCalendario() {
   });
 
   attivaPannelloModifica(contenitore);
-  attivaReperibilita(contenitore, infoGiorno(giornoSelezionato, imp, giornate));
 
   // Interventi del giorno: tocco su una card = modifica; pulsante = nuovo
   attivaCardInterventi(contenitore);

@@ -13,7 +13,6 @@ import { disegnaStorico } from './storico.js';
 import { disegnaRiepilogo } from './riepilogo.js';
 import { avviaServiceWorker } from './pwa.js';
 import { assicuraAccesso } from './accesso.js';
-import { mostraNovitaSeServe } from './novita.js';
 
 // Prendo dalla pagina tutti i pulsanti della barra in basso e tutte le schermate
 const pulsantiNav = document.querySelectorAll('.nav-pulsante');
@@ -84,5 +83,4 @@ avviaServiceWorker();   // offline + aggiornamenti automatici (anche prima dell'
 assicuraAccesso().then(() => {
   aggiornaTutto();
   chiediSpazioPersistente();
-  mostraNovitaSeServe();   // riquadro "Novità" solo la prima volta dopo un aggiornamento
 });
