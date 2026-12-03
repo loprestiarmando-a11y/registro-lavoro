@@ -14,6 +14,7 @@ import { infoGiorno } from './turni.js';
 import { oggiISO, formatoLungo, maiuscola } from './date.js';
 import { protezioneHtml, nuovoId, normalizza } from './utili.js';
 import { chiediConferma } from './dialogo.js';
+import { serve4me, htmlRiga4me, apriCopia4me } from './quattrome.js';
 
 // Nomi da mostrare per i due tipi
 export const NOMI_TIPO = {
@@ -109,7 +110,7 @@ export function htmlCardIntervento(i, mostraData = false, cercato = '') {
   if (i.reperibilita) tag.push('<span class="tag tag-rep">📞 Reperibilità</span>');
   if (i.mansioniSuperiori) tag.push('<span class="tag tag-mans">⭐ Mansioni sup.</span>');
 
-  return `
+  const card = `
     <button type="button" class="card-intervento" data-id="${i.id}">
       <div class="ci-testa">
         <span class="badge-tipo tipo-${i.tipo}">${NOMI_TIPO[i.tipo]}</span>
@@ -121,6 +122,11 @@ export function htmlCardIntervento(i, mostraData = false, cercato = '') {
       ${tag.length ? `<div class="ci-tag">${tag.join('')}</div>` : ''}
     </button>
   `;
+
+  // Trasferte con la funzione "Copia per 4me" attiva: sotto la card
+  // compare lo stato verso 4me e il pulsante per copiare i dati
+  if (!serve4me(i)) return card;
+  return `<div class="blocco-intervento">${card}${htmlRiga4me(i)}</div>`;
 }
 
 /** Collega le card: toccandone una si apre il modulo di modifica */
@@ -130,6 +136,10 @@ export function attivaCardInterventi(contenitore) {
       const intervento = leggiInterventi().find((i) => i.id === card.dataset.id);
       if (intervento) apriModulo({ intervento });
     });
+  });
+  // Pulsante "Copia per 4me" (solo trasferte, solo per chi ha la funzione)
+  contenitore.querySelectorAll('[data-copia4me]').forEach((pulsante) => {
+    pulsante.addEventListener('click', () => apriCopia4me(pulsante.dataset.copia4me));
   });
 }
 
@@ -274,6 +284,40 @@ export function apriModulo({ intervento = null, data = null } = {}) {
   attivaModulo(foglio);
 }
 
+/**
+ * Apre un foglio "generico" (usato da Copia per 4me), con lo stesso
+ * comportamento del modulo: ✕, sfondo scuro e tasto Indietro lo chiudono.
+ * @param {string} titolo
+ * @param {string} corpo - HTML del contenuto
+ * @param {function} attiva - collega i pulsanti del contenuto
+ */
+export function apriFoglio(titolo, corpo, attiva) {
+  interventoInModifica = null;
+  const foglio = document.getElementById('foglio-intervento');
+  foglio.innerHTML = `
+    <div class="foglio-sfondo" data-chiudi></div>
+    <div class="foglio" role="dialog" aria-modal="true">
+      <div class="foglio-testa">
+        <button type="button" class="foglio-chiudi" data-chiudi aria-label="Chiudi">✕</button>
+        <h2>${titolo}</h2>
+        <span></span>
+      </div>
+      <div class="modulo">${corpo}</div>
+    </div>
+  `;
+  foglio.classList.add('aperto');
+  document.body.classList.add('foglio-aperto');
+  if (!moduloAperto) history.pushState({ foglio: true }, '');
+  moduloAperto = true;
+  foglio.querySelectorAll('[data-chiudi]').forEach((el) => el.addEventListener('click', chiudiModulo));
+  attiva(foglio);
+}
+
+/** Chiude il foglio aperto (modulo o foglio generico) */
+export function chiudiFoglio() {
+  chiudiModulo();
+}
+
 /** Chiude il modulo (passando dalla cronologia, vedi sopra) */
 function chiudiModulo() {
   if (moduloAperto) history.back();   // fa scattare "popstate" qui sotto
@@ -407,6 +451,8 @@ function salvaDalModulo(foglio) {
   // ---- Salvataggio ----
   const adesso = new Date().toISOString();
   salvaIntervento({
+    // In modifica tengo i dati extra già salvati (es. "inserita su 4me")
+    ...(interventoInModifica || {}),
     id: interventoInModifica ? interventoInModifica.id : nuovoId(),
     ...dati,
     creato: interventoInModifica ? interventoInModifica.creato : adesso,

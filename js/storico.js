@@ -9,11 +9,12 @@ import { leggiInterventi } from './storage.js';
 import { htmlCardIntervento, attivaCardInterventi } from './interventi.js';
 import { NOMI_MESI, maiuscola } from './date.js';
 import { normalizza } from './utili.js';
+import { funzione4meAttiva, daInserire4me } from './quattrome.js';
 
 // ---- Stato dei filtri ----
 let testoCercato = '';
 let meseScelto = 'tutti';     // "tutti" oppure "AAAA-MM"
-let tipoScelto = 'tutti';     // tutti / trasferta / indennita / reperibilita
+let tipoScelto = 'tutti';     // tutti / trasferta / indennita / reperibilita / da4me
 
 /** "2026-12" → "Dicembre 2026" */
 function nomeMese(annoMese) {
@@ -38,6 +39,7 @@ function aggiornaMenuMesi(interventi) {
 function passaFiltri(i, cercato) {
   if (meseScelto !== 'tutti' && !i.data.startsWith(meseScelto)) return false;
   if (tipoScelto === 'reperibilita' && !i.reperibilita) return false;
+  if (tipoScelto === 'da4me' && !daInserire4me(i)) return false;
   if ((tipoScelto === 'trasferta' || tipoScelto === 'indennita') && i.tipo !== tipoScelto) return false;
   // Ricerca: basta che UNA delle tappe contenga il testo
   if (cercato && !i.luoghi.some((l) => normalizza(l).includes(cercato))) return false;
@@ -95,7 +97,26 @@ function disegnaRisultati() {
 /** Ridisegna lo Storico (chiamata da app.js quando i dati cambiano) */
 export function disegnaStorico() {
   aggiornaMenuMesi(leggiInterventi());
+  aggiornaFiltro4me();
   disegnaRisultati();
+}
+
+/** Mostra il filtro "Da inserire su 4me" (con il numero) solo a chi ha la funzione */
+function aggiornaFiltro4me() {
+  const chip = document.getElementById('filtro-4me');
+  const attiva = funzione4meAttiva();
+  chip.hidden = !attiva;
+  if (!attiva) {
+    if (tipoScelto === 'da4me') {
+      tipoScelto = 'tutti';
+      document.querySelectorAll('#filtro-tipo .chip-filtro').forEach((c) => {
+        c.classList.toggle('attivo', c.dataset.tipo === 'tutti');
+      });
+    }
+    return;
+  }
+  const quante = leggiInterventi().filter(daInserire4me).length;
+  chip.textContent = `Da inserire su 4me · ${quante}`;
 }
 
 // ---- Collego la ricerca e i filtri (una volta sola, all'avvio) ----

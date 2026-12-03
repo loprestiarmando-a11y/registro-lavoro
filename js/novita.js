@@ -1,3 +1,5 @@
+import { utenteCorrente } from './accesso.js';
+
 /* =========================================================
    NOVITA.JS – riquadro "Novità" dopo un aggiornamento
    Si apre UNA sola volta, alla prima apertura dopo che l'app
@@ -11,6 +13,15 @@
 
 export const NOVITA = [
   {
+    versione: '2.04',
+    soloPer: ['Armando'],   // la vede solo chi ha la funzione (in prova)
+    elenco: [
+      '📋 Copia per 4me: sotto ogni trasferta trovi "Copia per 4me". Si apre una scheda con i dati nell’ordine del modulo "Nuova Trasferta", ognuno con il suo pulsante Copia.',
+      '✅ Dopo averla inserita su 4me tocca "Segna come inserita": così vedi sempre quali trasferte mancano.',
+      '🔎 Nello Storico c’è il filtro "Da inserire su 4me" con il numero delle trasferte ancora da caricare.',
+    ],
+  },
+  {
     versione: '2.02',
     elenco: [
       '📟 Cambi di reperibilità: nel Calendario tocca un giorno e scegli "Prendi" o "Cedi" la reperibilità. Il tuo turno resta uguale e puoi annotare il nome del collega.',
@@ -23,12 +34,18 @@ export const NOVITA = [
 
 const CHIAVE_NOVITA_VISTE = 'registroLavoro.novitaViste';
 
+/** Le novità che questo utente deve vedere (alcune sono solo per certi colleghi) */
+function novitaPerUtente() {
+  const utente = utenteCorrente();
+  return NOVITA.filter((n) => !n.soloPer || (utente && n.soloPer.includes(utente.nome)));
+}
+
 /**
  * Mostra le novità se non sono ancora state viste su questo telefono.
  * Chi installa l'app per la prima volta non le vede (per lui è tutto nuovo).
  */
 export function mostraNovitaSeServe() {
-  const ultima = NOVITA[0];
+  const ultima = novitaPerUtente()[0];
   if (!ultima) return;
   const viste = localStorage.getItem(CHIAVE_NOVITA_VISTE);
   if (viste === ultima.versione) return;

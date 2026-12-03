@@ -1896,3 +1896,139 @@ body.bloccato {
   border-radius: 12px;
   background: var(--sfondo-card-alto);
 }
+
+/* =========================================================
+   Versione 2.04 – Copia per 4me (solo trasferte)
+   ========================================================= */
+
+/* Card + riga 4me attaccate */
+.blocco-intervento {
+  display: flex;
+  flex-direction: column;
+}
+
+.blocco-intervento .card-intervento {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.riga-4me {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 8px 16px;
+  background: var(--sfondo-card);
+  border: 1px solid var(--bordo);
+  border-top: 1px dashed var(--bordo);
+  border-radius: 0 0 14px 14px;
+}
+
+.dettaglio-giorno .riga-4me {
+  background: var(--sfondo-card-alto);
+}
+
+.stato-4me {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.stato-4me.da-inserire { color: var(--turno-p); }
+.stato-4me.inserita    { color: #4ade80; }
+
+.pulsante-4me {
+  min-height: 38px;
+  font-size: 0.85rem;
+  padding: 0 12px;
+}
+
+/* Filtro "Da inserire su 4me" nello Storico */
+.chip-filtro.chip-4me:not(.attivo) {
+  color: var(--turno-p);
+  border-color: rgba(250, 204, 21, 0.45);
+}
+
+/* Scheda "Copia per 4me" */
+.titolo-4me {
+  font-weight: 800;
+  font-size: 1.05rem;
+  margin: 6px 0 -8px;
+}
+
+.sottotitolo-4me {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--testo-secondario);
+  margin-bottom: -10px;
+}
+
+.campo-4me {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.campo-4me-etichetta {
+  font-size: 0.8rem;
+  color: var(--testo-secondario);
+}
+
+.campo-4me-riga {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.campo-4me-valore {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--sfondo-card-alto);
+  border: 1px solid var(--bordo);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.campo-4me-valore.vuoto {
+  color: var(--testo-secondario);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.campo-4me-riga .selettore {
+  flex: 1;
+}
+
+.pulsante-copia {
+  flex-shrink: 0;
+  min-width: 92px;
+  min-height: 46px;
+}
+
+.pulsante-copia.copiato {
+  background: rgba(74, 222, 128, 0.15);
+  border-color: #4ade80;
+  color: #4ade80;
+}
+
+.nota-4me-ok {
+  border-left-color: #4ade80;
+  color: #4ade80;
+}
+
+/* Con il filtro 4me i filtri vanno su due righe: il 4me occupa la seconda */
+.filtro-tipo {
+  flex-wrap: wrap;
+}
+
+.chip-filtro {
+  white-space: nowrap;
+}
+
+.chip-filtro.chip-4me {
+  flex-basis: 100%;
+}

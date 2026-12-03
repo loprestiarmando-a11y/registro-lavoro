@@ -10,7 +10,7 @@
    scaricano i file aggiornati e buttano quelli vecchi.
    ========================================================= */
 
-const VERSIONE = 'v2.03';
+const VERSIONE = 'v2.04';
 const NOME_CACHE = `registro-lavoro-${VERSIONE}`;
 
 // Tutti i file che servono all'app per funzionare offline
@@ -34,6 +34,7 @@ const FILE_APP = [
   './js/interventi.js',
   './js/novita.js',
   './js/pwa.js',
+  './js/quattrome.js',
   './js/recuperi.js',
   './js/riepilogo.js',
   './js/storage.js',
