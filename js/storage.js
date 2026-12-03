@@ -68,6 +68,33 @@ export function salvaGiornate(date, dati) {
 }
 
 // ---------------------------------------------------------
+// CAMBI DI REPERIBILITÀ (indipendenti dal turno)
+// {
+//   "2026-12-09": { "stato": "presa",   "collega": "Mario" },  // fai tu la sua
+//   "2026-12-15": { "stato": "ceduta",  "collega": "Luca" }    // la fa lui al posto tuo
+// }
+// ---------------------------------------------------------
+const CHIAVE_CAMBI_REP = 'registroLavoro.cambiReperibilita';
+
+/** Legge tutti i cambi di reperibilità */
+export function leggiCambiReperibilita() {
+  const testo = localStorage.getItem(CHIAVE_CAMBI_REP);
+  return testo ? JSON.parse(testo) : {};
+}
+
+/**
+ * Salva (o cancella) il cambio di reperibilità di un giorno.
+ * @param {object|null} dati - { stato: 'presa'|'ceduta', collega } oppure null
+ */
+export function salvaCambioReperibilita(iso, dati) {
+  const cambi = leggiCambiReperibilita();
+  if (dati) cambi[iso] = dati;
+  else delete cambi[iso];
+  localStorage.setItem(CHIAVE_CAMBI_REP, JSON.stringify(cambi));
+  avvisaCambiamento();
+}
+
+// ---------------------------------------------------------
 // INTERVENTI
 // Un elenco di oggetti, uno per ogni uscita:
 // {
@@ -119,6 +146,7 @@ export function esportaTutto() {
     esportato: new Date().toISOString(),
     impostazioni: leggiImpostazioni(),
     giornate: leggiGiornate(),
+    cambiReperibilita: leggiCambiReperibilita(),
     interventi: leggiInterventi(),
   };
 }
@@ -128,6 +156,8 @@ export function importaTutto(backup) {
   localStorage.setItem(CHIAVE_IMPOSTAZIONI, JSON.stringify(backup.impostazioni));
   localStorage.setItem(CHIAVE_GIORNATE, JSON.stringify(backup.giornate));
   localStorage.setItem(CHIAVE_INTERVENTI, JSON.stringify(backup.interventi));
+  // I backup fatti prima di questa funzione non hanno i cambi di reperibilità
+  localStorage.setItem(CHIAVE_CAMBI_REP, JSON.stringify(backup.cambiReperibilita || {}));
   avvisaCambiamento();
 }
 
