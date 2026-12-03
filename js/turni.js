@@ -6,6 +6,7 @@
 
 import { giorniTra, giornoSettimana, aggiungiGiorni, lunediDi } from './date.js';
 import { nomeFestivita } from './festivita.js';
+import { leggiCambiReperibilita } from './storage.js';
 
 export const SQUADRE = ['A', 'B', 'C', 'D'];
 
@@ -34,6 +35,8 @@ export const TIPI_TURNO = {
   // Giornate di assenza (non vengono dalla tabella, le segni tu)
   FERIE:    { sigla: 'FER', nome: 'Ferie',    classe: 'turno-ferie',    assenza: true },
   MALATTIA: { sigla: 'MAL', nome: 'Malattia', classe: 'turno-malattia', assenza: true },
+  // Recupero riposo da festività (7814): giorno libero che "consuma" un recupero
+  RECUPERO: { sigla: 'REC', nome: 'Recupero festività', classe: 'turno-rec', assenza: true },
 };
 
 // I turni che puoi scegliere con "Cambio turno"
@@ -103,6 +106,7 @@ export function turnoEffettivo(iso, imp, giornate = {}) {
   if (speciale) {
     if (speciale.tipo === 'ferie')    return 'FERIE';
     if (speciale.tipo === 'malattia') return 'MALATTIA';
+    if (speciale.tipo === 'recupero') return 'RECUPERO';
     if (speciale.tipo === 'cambio')   return speciale.turno;
   }
   if (nomeFestivita(iso)) return 'FEST';
@@ -115,7 +119,7 @@ export function turnoEffettivo(iso, imp, giornate = {}) {
  * Le regole (M fino alle 13, reperibilità) usano i turni EFFETTIVI:
  * se domani sei in ferie invece che in N, oggi esci alle 14:36.
  */
-export function infoGiorno(iso, imp, giornate = {}) {
+export function infoGiorno(iso, imp, giornate = {}, cambiRep = null) {
   if (!imp.squadra) return null;
 
   const codice = turnoEffettivo(iso, imp, giornate);
@@ -166,8 +170,14 @@ export function infoGiorno(iso, imp, giornate = {}) {
   const isoIeri = aggiungiGiorni(iso, -1);
   const sabatoEraP = turnoDaSchema(isoIeri, imp) === 'P' || ieri === 'P';
   const domenica = giornoSettimana(iso) === 6;
-  info.reperibile = turnoPerRegola === 'P'
+  info.reperibileDaRegola = turnoPerRegola === 'P'
     || (turnoPerRegola === 'RGLS' && domenica && sabatoEraP);
+
+  // 4. Cambi di reperibilità segnati a mano: vincono sulla regola,
+  //    e il turno del giorno resta quello che è.
+  const cambi = cambiRep || leggiCambiReperibilita();
+  info.cambioRep = cambi[iso] || null;   // { stato: 'presa'|'ceduta', collega }
+  info.reperibile = info.cambioRep ? info.cambioRep.stato === 'presa' : info.reperibileDaRegola;
 
   return info;
 }
@@ -176,6 +186,8 @@ export function infoGiorno(iso, imp, giornate = {}) {
 export function testoOrario(info) {
   if (info.codice === 'FEST') return info.festa ? `Festività · ${info.festa}` : 'Festività';
   if (info.riposo) return 'Giornata di riposo';
-  if (info.assenza) return info.codice === 'FERIE' ? 'Giornata di ferie' : 'Giornata di malattia';
+  if (info.codice === 'FERIE') return 'Giornata di ferie';
+  if (info.codice === 'MALATTIA') return 'Giornata di malattia';
+  if (info.codice === 'RECUPERO') return 'Riposo recuperato (7814)';
   return `${info.inizio} – ${info.fine}`;
 }
