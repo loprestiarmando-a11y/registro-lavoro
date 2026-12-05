@@ -99,7 +99,7 @@ export function salvaCambioReperibilita(iso, dati) {
 // Un elenco di oggetti, uno per ogni uscita:
 // {
 //   id, data, oraInizio, oraFine,
-//   tipo: "trasferta" | "indennita",
+//   tipo: "trasferta" | "indennita" | "formazione",
 //   motivazione, luoghi: ["Firenze SMN", "Prato"],
 //   mansioniSuperiori: true/false, reperibilita: true/false,
 //   creato, modificato   (date e ore di salvataggio)

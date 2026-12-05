@@ -12,6 +12,23 @@ import { utenteCorrente } from './accesso.js';
    ========================================================= */
 
 export const NOVITA = [
+  // Versione 2.05: Armando vede la sua voce, gli altri quella generale
+  {
+    versione: '2.05',
+    soloPer: ['Armando'],
+    elenco: [
+      '🎓 Nuovo tipo di intervento: "Corso". Lo scegli nel modulo accanto a Trasferta e Indennità di linea. Il Riepilogo conta i giorni di corso a parte.',
+      '🔎 Nello Storico c’è il nuovo filtro "Corso".',
+      '✅ 4me più semplice: sotto ogni trasferta resta solo "Da inserire su 4me" o "Inserita su 4me", con un pulsante per cambiarlo. La scheda con i campi da copiare è stata tolta.',
+    ],
+  },
+  {
+    versione: '2.05',
+    elenco: [
+      '🎓 Nuovo tipo di intervento: "Corso". Lo scegli nel modulo accanto a Trasferta e Indennità di linea. Il Riepilogo conta i giorni di corso a parte.',
+      '🔎 Nello Storico c’è il nuovo filtro "Corso".',
+    ],
+  },
   {
     versione: '2.04',
     soloPer: ['Armando'],   // la vede solo chi ha la funzione (in prova)

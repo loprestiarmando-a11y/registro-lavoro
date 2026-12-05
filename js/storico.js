@@ -14,7 +14,7 @@ import { funzione4meAttiva, daInserire4me } from './quattrome.js';
 // ---- Stato dei filtri ----
 let testoCercato = '';
 let meseScelto = 'tutti';     // "tutti" oppure "AAAA-MM"
-let tipoScelto = 'tutti';     // tutti / trasferta / indennita / reperibilita / da4me
+let tipoScelto = 'tutti';     // tutti / trasferta / indennita / formazione / reperibilita / da4me
 
 /** "2026-12" → "Dicembre 2026" */
 function nomeMese(annoMese) {
@@ -40,7 +40,7 @@ function passaFiltri(i, cercato) {
   if (meseScelto !== 'tutti' && !i.data.startsWith(meseScelto)) return false;
   if (tipoScelto === 'reperibilita' && !i.reperibilita) return false;
   if (tipoScelto === 'da4me' && !daInserire4me(i)) return false;
-  if ((tipoScelto === 'trasferta' || tipoScelto === 'indennita') && i.tipo !== tipoScelto) return false;
+  if (['trasferta', 'indennita', 'formazione'].includes(tipoScelto) && i.tipo !== tipoScelto) return false;
   // Ricerca: basta che UNA delle tappe contenga il testo
   if (cercato && !i.luoghi.some((l) => normalizza(l).includes(cercato))) return false;
   return true;

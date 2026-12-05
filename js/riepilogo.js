@@ -44,6 +44,7 @@ export function calcolaRiepilogo(annoScelto, meseScelto) {
 
   const dateTrasferta = interventi.filter((i) => i.tipo === 'trasferta').map((i) => i.data);
   const dateIndennita = interventi.filter((i) => i.tipo === 'indennita').map((i) => i.data);
+  const dateFormazione = interventi.filter((i) => i.tipo === 'formazione').map((i) => i.data);
   const chiamate = interventi.filter((i) => i.reperibilita);
 
   // Giorni di reperibilità, ferie e malattia: guardo ogni giorno del mese
@@ -67,6 +68,7 @@ export function calcolaRiepilogo(annoScelto, meseScelto) {
   return {
     trasferte,
     indennita,
+    formazione: giorniUnici(dateFormazione),   // giorni di corso (contati a parte)
     mansioni: giorniUnici(interventi.filter((i) => i.mansioniSuperiori).map((i) => i.data)),
     reperibile,
     chiamate: chiamate.length,
@@ -122,6 +124,7 @@ export function disegnaRiepilogo() {
     <div class="griglia-tile">
       ${htmlTile({ icona: '🚆', classe: 'tile-trasferta', titolo: 'Trasferte', valore: r.trasferte.length, unita: giorniParola(r.trasferte.length), giorni: r.trasferte })}
       ${htmlTile({ icona: '🛤️', classe: 'tile-indennita', titolo: 'Indennità di linea', valore: r.indennita.length, unita: giorniParola(r.indennita.length), giorni: r.indennita, extra: notaDoppi })}
+      ${htmlTile({ icona: '🎓', classe: 'tile-formazione', titolo: 'Corsi', valore: r.formazione.length, unita: giorniParola(r.formazione.length), giorni: r.formazione })}
       ${htmlTile({ icona: '⭐', classe: 'tile-mansioni', titolo: 'Mansioni superiori', valore: r.mansioni.length, unita: giorniParola(r.mansioni.length), giorni: r.mansioni })}
       ${htmlTile({ icona: '🔧', classe: 'tile-totale', titolo: 'Interventi totali', valore: r.totaleInterventi, unita: r.totaleInterventi === 1 ? 'uscita' : 'uscite' })}
     </div>

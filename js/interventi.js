@@ -14,12 +14,13 @@ import { infoGiorno } from './turni.js';
 import { oggiISO, formatoLungo, maiuscola } from './date.js';
 import { protezioneHtml, nuovoId, normalizza } from './utili.js';
 import { chiediConferma } from './dialogo.js';
-import { serve4me, htmlRiga4me, apriCopia4me } from './quattrome.js';
+import { serve4me, htmlRiga4me, cambiaStato4me } from './quattrome.js';
 
 // Nomi da mostrare per i due tipi
 export const NOMI_TIPO = {
   trasferta: 'Trasferta',
   indennita: 'Indennità di linea',
+  formazione: 'Corso',
 };
 
 // ---- Stato del modulo ----
@@ -123,8 +124,8 @@ export function htmlCardIntervento(i, mostraData = false, cercato = '') {
     </button>
   `;
 
-  // Trasferte con la funzione "Copia per 4me" attiva: sotto la card
-  // compare lo stato verso 4me e il pulsante per copiare i dati
+  // Trasferte con la funzione 4me attiva: sotto la card compare
+  // lo stato verso 4me (da inserire / inserita) con il pulsante per cambiarlo
   if (!serve4me(i)) return card;
   return `<div class="blocco-intervento">${card}${htmlRiga4me(i)}</div>`;
 }
@@ -137,9 +138,9 @@ export function attivaCardInterventi(contenitore) {
       if (intervento) apriModulo({ intervento });
     });
   });
-  // Pulsante "Copia per 4me" (solo trasferte, solo per chi ha la funzione)
-  contenitore.querySelectorAll('[data-copia4me]').forEach((pulsante) => {
-    pulsante.addEventListener('click', () => apriCopia4me(pulsante.dataset.copia4me));
+  // Pulsante dello stato 4me (solo trasferte, solo per chi ha la funzione)
+  contenitore.querySelectorAll('[data-stato4me]').forEach((pulsante) => {
+    pulsante.addEventListener('click', () => cambiaStato4me(pulsante.dataset.stato4me));
   });
 }
 
@@ -236,6 +237,10 @@ export function apriModulo({ intervento = null, data = null } = {}) {
               <input type="radio" name="tipo" value="indennita" ${d.tipo === 'indennita' ? 'checked' : ''}>
               <span>🛤️ Indennità di linea</span>
             </label>
+            <label class="scelta-tipo">
+              <input type="radio" name="tipo" value="formazione" ${d.tipo === 'formazione' ? 'checked' : ''}>
+              <span>🎓 Corso</span>
+            </label>
           </div>
         </div>
 
@@ -282,40 +287,6 @@ export function apriModulo({ intervento = null, data = null } = {}) {
   moduloAperto = true;
 
   attivaModulo(foglio);
-}
-
-/**
- * Apre un foglio "generico" (usato da Copia per 4me), con lo stesso
- * comportamento del modulo: ✕, sfondo scuro e tasto Indietro lo chiudono.
- * @param {string} titolo
- * @param {string} corpo - HTML del contenuto
- * @param {function} attiva - collega i pulsanti del contenuto
- */
-export function apriFoglio(titolo, corpo, attiva) {
-  interventoInModifica = null;
-  const foglio = document.getElementById('foglio-intervento');
-  foglio.innerHTML = `
-    <div class="foglio-sfondo" data-chiudi></div>
-    <div class="foglio" role="dialog" aria-modal="true">
-      <div class="foglio-testa">
-        <button type="button" class="foglio-chiudi" data-chiudi aria-label="Chiudi">✕</button>
-        <h2>${titolo}</h2>
-        <span></span>
-      </div>
-      <div class="modulo">${corpo}</div>
-    </div>
-  `;
-  foglio.classList.add('aperto');
-  document.body.classList.add('foglio-aperto');
-  if (!moduloAperto) history.pushState({ foglio: true }, '');
-  moduloAperto = true;
-  foglio.querySelectorAll('[data-chiudi]').forEach((el) => el.addEventListener('click', chiudiModulo));
-  attiva(foglio);
-}
-
-/** Chiude il foglio aperto (modulo o foglio generico) */
-export function chiudiFoglio() {
-  chiudiModulo();
 }
 
 /** Chiude il modulo (passando dalla cronologia, vedi sopra) */
@@ -438,7 +409,7 @@ function salvaDalModulo(foglio) {
   if (!dati.data) errori.push('la data');
   if (!dati.oraInizio) errori.push("l'ora di inizio");
   if (!dati.oraFine) errori.push("l'ora di fine");
-  if (!dati.tipo) errori.push('il tipo (Trasferta o Indennità)');
+  if (!dati.tipo) errori.push('il tipo (Trasferta, Indennità o Corso)');
   if (dati.luoghi.length === 0) errori.push('almeno un luogo');
 
   const boxErrore = foglio.querySelector('#errore-modulo');
