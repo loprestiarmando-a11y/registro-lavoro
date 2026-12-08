@@ -12,6 +12,16 @@ import { utenteCorrente } from './accesso.js';
    ========================================================= */
 
 export const NOVITA = [
+  // Versione 2.06: lo stato 4me arriva a tutti (Armando lo aveva già, non vede niente)
+  {
+    versione: '2.06',
+    tranne: ['Armando'],
+    elenco: [
+      '✅ Promemoria 4me: sotto ogni trasferta trovi "Da inserire su 4me". Quando l’hai inserita sul sito aziendale tocca "Inserita": così vedi sempre quali mancano.',
+      '🔎 Nello Storico c’è il filtro "Da inserire su 4me" con il numero delle trasferte ancora da caricare.',
+      '↺ Se ti sbagli, tocca "Annulla" e la trasferta torna da inserire.',
+    ],
+  },
   // Versione 2.05: Armando vede la sua voce, gli altri quella generale
   {
     versione: '2.05',
@@ -54,7 +64,9 @@ const CHIAVE_NOVITA_VISTE = 'registroLavoro.novitaViste';
 /** Le novità che questo utente deve vedere (alcune sono solo per certi colleghi) */
 function novitaPerUtente() {
   const utente = utenteCorrente();
-  return NOVITA.filter((n) => !n.soloPer || (utente && n.soloPer.includes(utente.nome)));
+  const nome = utente ? utente.nome : '';
+  return NOVITA.filter((n) => (!n.soloPer || n.soloPer.includes(nome))
+    && (!n.tranne || !n.tranne.includes(nome)));
 }
 
 /**

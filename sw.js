@@ -10,7 +10,7 @@
    scaricano i file aggiornati e buttano quelli vecchi.
    ========================================================= */
 
-const VERSIONE = 'v2.05';
+const VERSIONE = 'v2.06';
 const NOME_CACHE = `registro-lavoro-${VERSIONE}`;
 
 // Tutti i file che servono all'app per funzionare offline

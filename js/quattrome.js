@@ -4,22 +4,22 @@
    aziendale 4me, con un pulsante per segnarla o toglierla.
    L'app NON tocca 4me: è solo un promemoria per te.
 
-   Per ora la funzione è attiva solo per gli utenti in
-   UTENTI_4ME (il nome è quello di js/codici.js).
-   Per darla a tutti basta aggiungere i nomi qui sotto.
+   Dalla versione 2.06 è attiva per TUTTI i colleghi.
+   Per toglierla a qualcuno: scrivi il suo nome (come in
+   js/codici.js) dentro UTENTI_SENZA_4ME.
    ========================================================= */
 
 import { utenteCorrente } from './accesso.js';
 import { leggiInterventi, salvaIntervento } from './storage.js';
 import { daISO } from './date.js';
 
-// Chi vede la funzione
-const UTENTI_4ME = ['Armando'];
+// Chi NON deve vedere la funzione (di solito nessuno)
+const UTENTI_SENZA_4ME = [];
 
 /** La funzione è attiva per chi ha fatto accesso su questo telefono? */
 export function funzione4meAttiva() {
   const utente = utenteCorrente();
-  return Boolean(utente && UTENTI_4ME.includes(utente.nome));
+  return Boolean(utente && !UTENTI_SENZA_4ME.includes(utente.nome));
 }
 
 /** Questo intervento deve mostrare lo stato 4me? */
