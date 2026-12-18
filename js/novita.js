@@ -12,6 +12,23 @@ import { utenteCorrente } from './accesso.js';
    ========================================================= */
 
 export const NOVITA = [
+  {
+    versione: '2.08',
+    elenco: [
+      '⏱️ Straordinario: in fondo al modulo "Nuovo intervento" c’è la spunta Straordinario. Attivala, scrivi ora di inizio e fine e l’app calcola da sola le ore fatte (anche se finisci dopo mezzanotte).',
+      '📊 Nel Riepilogo del mese trovi il totale delle ore di straordinario.',
+      '📲 Nuova spunta "Chiamata in disponibilità": nel Riepilogo vedi quante chiamate in disponibilità hai fatto nel mese.',
+      '📄 L’esportazione Excel (CSV) ora contiene anche disponibilità e ore di straordinario.',
+      '💶 Previsione busta paga: in Impostazioni → Busta paga inserisci livello, APA e trattenute; nella nuova scheda Busta (in basso, tra Riepilogo e Impostazioni) vedi il netto stimato di ogni mese (voci variabili dal 16 al 15).',
+      '🔄 Per ogni straordinario scegli se è pagato o a recupero.',
+      '⏱️ Ore a recupero: nella schermata Oggi vedi quante ne hai. Per usarle: Calendario → tocca il giorno → "Recupero ore". Quelle non recuperate entro 2 mesi finiscono pagate in busta.',
+      '🌴 Ferie residue: in Impostazioni → Ferie scrivi il saldo della busta; l’app toglie i giorni di ferie che segni e te le mostra in Oggi.',
+      '🎗️ Festività soppresse: 4 all’anno (puoi cambiarle in Impostazioni), scadono il 31 dicembre. Per usarne una: Calendario → tocca il giorno → "Fest. soppressa". Quante te ne restano lo vedi in Oggi.',
+      '🏠 Schermata Oggi riordinata: turno di oggi e domani, Nuovo intervento, poi ore a recupero, recuperi festività, ferie e festività soppresse.',
+      '💶 Spese e rimborsi (vitto, pernottamento, km) in fondo al modulo intervento: finiscono nella previsione della busta e nel CSV.',
+      '🔍 Nella scheda Busta puoi scrivere il netto della busta vera e vedere la differenza con la previsione, più il riepilogo di tutto l’anno.',
+    ],
+  },
   // Versione 2.06: lo stato 4me arriva a tutti (Armando lo aveva già, non vede niente)
   {
     versione: '2.06',

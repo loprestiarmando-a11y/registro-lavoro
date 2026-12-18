@@ -10,7 +10,7 @@
    scaricano i file aggiornati e buttano quelli vecchi.
    ========================================================= */
 
-const VERSIONE = 'v2.06';
+const VERSIONE = 'v2.08';
 const NOME_CACHE = `registro-lavoro-${VERSIONE}`;
 
 // Tutti i file che servono all'app per funzionare offline
@@ -22,6 +22,10 @@ const FILE_APP = [
   './js/accesso.js',
   './js/app.js',
   './js/backup.js',
+  './js/bustapaga.js',
+  './js/bustapaga-vista.js',
+  './js/saldoore.js',
+  './js/ferie.js',
   './js/calendario.js',
   './js/calendario-telefono.js',
   './js/codici.js',

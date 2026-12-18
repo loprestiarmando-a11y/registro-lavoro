@@ -109,7 +109,15 @@ export function htmlCardIntervento(i, mostraData = false, cercato = '') {
   const finisceDopo = i.oraFine < i.oraInizio ? ' <small>(+1)</small>' : '';
   const tag = [];
   if (i.reperibilita) tag.push('<span class="tag tag-rep">📞 Reperibilità</span>');
+  if (i.disponibilita) tag.push('<span class="tag tag-disp">📲 Disponibilità</span>');
+  const spese = (Number(i.spesaVitto) || 0) + (Number(i.spesaAlloggio) || 0) + (Number(i.spesaAltro) || 0);
+  if (spese || Number(i.km)) {
+    tag.push(`<span class="tag tag-spese">💶 ${[spese ? `${spese.toLocaleString('it-IT')} €` : '', Number(i.km) ? `${i.km} km` : ''].filter(Boolean).join(' · ')}</span>`);
+  }
   if (i.mansioniSuperiori) tag.push('<span class="tag tag-mans">⭐ Mansioni sup.</span>');
+  if (i.straordinario && i.minutiStraordinario) {
+    tag.push(`<span class="tag tag-stra">⏱️ Straord. ${formatoOre(i.minutiStraordinario)}${i.straordinarioRecupero ? ' · recupero' : ''}</span>`);
+  }
 
   const card = `
     <button type="button" class="card-intervento" data-id="${i.id}">
@@ -170,6 +178,52 @@ function aggiornaNumeriTappe(foglio) {
     riga.querySelector('.numero-tappa').textContent = n + 1;
     riga.querySelector('.rimuovi-luogo').hidden = righe.length === 1;
   });
+}
+
+/**
+ * Minuti tra due orari "HH:MM".
+ * Se la fine è prima dell'inizio, lo straordinario è finito dopo mezzanotte.
+ * Restituisce null se manca uno dei due orari.
+ */
+export function minutiTra(inizio, fine) {
+  if (!inizio || !fine) return null;
+  const [hi, mi] = inizio.split(':').map(Number);
+  const [hf, mf] = fine.split(':').map(Number);
+  let minuti = (hf * 60 + mf) - (hi * 60 + mi);
+  if (minuti < 0) minuti += 24 * 60;
+  return minuti;
+}
+
+/** 150 → "2 h 30 min" */
+export function formatoOre(minuti) {
+  const ore = Math.floor(minuti / 60);
+  const resto = minuti % 60;
+  if (ore && resto) return `${ore} h ${resto} min`;
+  if (ore) return `${ore} h`;
+  return `${resto} min`;
+}
+
+/** Mostra/nasconde gli orari dello straordinario e scrive le ore fatte */
+function aggiornaStraordinario(foglio) {
+  const attivo = foglio.querySelector('[name="straordinario"]').checked;
+  foglio.querySelector('#blocco-straordinario').hidden = !attivo;
+  const box = foglio.querySelector('#totale-straordinario');
+  const minuti = minutiTra(
+    foglio.querySelector('[name="straordinarioInizio"]').value,
+    foglio.querySelector('[name="straordinarioFine"]').value,
+  );
+  if (minuti === null) {
+    box.textContent = 'Inserisci inizio e fine per calcolare le ore.';
+    return;
+  }
+  const dopoMezzanotte = foglio.querySelector('[name="straordinarioFine"]').value
+    < foglio.querySelector('[name="straordinarioInizio"]').value ? ' (finito dopo mezzanotte)' : '';
+  box.innerHTML = `Ore di straordinario: <b>${formatoOre(minuti)}</b>${dopoMezzanotte}`;
+}
+
+/** L'intervento ha almeno una spesa segnata? */
+function haSpese(i) {
+  return Boolean(Number(i.spesaVitto) || Number(i.spesaAlloggio) || Number(i.km) || Number(i.spesaAltro));
 }
 
 /** Scrive sotto la data che turno fai quel giorno e se sei reperibile */
@@ -267,6 +321,64 @@ export function apriModulo({ intervento = null, data = null } = {}) {
           <input type="checkbox" name="reperibilita" ${d.reperibilita ? 'checked' : ''}>
           <i class="levetta"></i>
         </label>
+        <label class="interruttore">
+          <span>📲 Chiamata in disponibilità</span>
+          <input type="checkbox" name="disponibilita" ${d.disponibilita ? 'checked' : ''}>
+          <i class="levetta"></i>
+        </label>
+        <label class="interruttore">
+          <span>⏱️ Straordinario</span>
+          <input type="checkbox" name="straordinario" ${d.straordinario ? 'checked' : ''}>
+          <i class="levetta"></i>
+        </label>
+        <div id="blocco-straordinario" class="blocco-straordinario" ${d.straordinario ? '' : 'hidden'}>
+          <div class="riga-due">
+            <label class="campo">
+              <span>Inizio straordinario</span>
+              <input type="time" name="straordinarioInizio" value="${d.straordinarioInizio || ''}">
+            </label>
+            <label class="campo">
+              <span>Fine straordinario</span>
+              <input type="time" name="straordinarioFine" value="${d.straordinarioFine || ''}">
+            </label>
+          </div>
+          <p class="totale-straordinario" id="totale-straordinario"></p>
+          <div class="scelta-tipo-griglia scelta-recupero">
+            <label class="scelta-tipo">
+              <input type="radio" name="straordinarioRecupero" value="no" ${d.straordinarioRecupero ? '' : 'checked'}>
+              <span>💶 Pagato</span>
+            </label>
+            <label class="scelta-tipo">
+              <input type="radio" name="straordinarioRecupero" value="si" ${d.straordinarioRecupero ? 'checked' : ''}>
+              <span>🔄 A recupero</span>
+            </label>
+          </div>
+        </div>
+
+        <details class="spiegazione blocco-spese" ${haSpese(d) ? 'open' : ''}>
+          <summary>💶 Spese e rimborsi (facoltativo)</summary>
+          <div class="riga-due">
+            <label class="campo">
+              <span>Vitto (€)</span>
+              <input type="number" inputmode="decimal" step="0.01" min="0" name="spesaVitto" value="${d.spesaVitto || ''}" placeholder="0">
+            </label>
+            <label class="campo">
+              <span>Pernottamento (€)</span>
+              <input type="number" inputmode="decimal" step="0.01" min="0" name="spesaAlloggio" value="${d.spesaAlloggio || ''}" placeholder="0">
+            </label>
+          </div>
+          <div class="riga-due">
+            <label class="campo">
+              <span>Km con auto tua</span>
+              <input type="number" inputmode="numeric" step="1" min="0" name="km" value="${d.km || ''}" placeholder="0">
+            </label>
+            <label class="campo">
+              <span>Altre spese (€)</span>
+              <input type="number" inputmode="decimal" step="0.01" min="0" name="spesaAltro" value="${d.spesaAltro || ''}" placeholder="0">
+            </label>
+          </div>
+          <p class="testo-aiuto piccolo">CCNL: vitto rimborsato fino a 15 € per un pasto, 40 € per due pasti.</p>
+        </details>
 
         <p class="errore" id="errore-modulo" role="alert"></p>
 
@@ -280,6 +392,7 @@ export function apriModulo({ intervento = null, data = null } = {}) {
   document.body.classList.add('foglio-aperto');
   aggiornaNumeriTappe(foglio);
   aggiornaInfoGiorno(foglio);
+  aggiornaStraordinario(foglio);
 
   // Aggiungo un passo nella "cronologia": così il tasto Indietro
   // del telefono chiude il modulo invece di uscire dall'app
@@ -316,6 +429,13 @@ function attivaModulo(foglio) {
 
   // Cambio data → aggiorno l'info sul turno
   foglio.querySelector('[name="data"]').addEventListener('change', () => aggiornaInfoGiorno(foglio));
+
+  // Straordinario: spunta e orari → ricalcolo le ore
+  ['straordinario', 'straordinarioInizio', 'straordinarioFine'].forEach((nome) => {
+    const el = foglio.querySelector(`[name="${nome}"]`);
+    el.addEventListener('input', () => aggiornaStraordinario(foglio));
+    el.addEventListener('change', () => aggiornaStraordinario(foglio));
+  });
 
   // Aggiungi tappa
   foglio.querySelector('#aggiungi-luogo').addEventListener('click', () => {
@@ -402,10 +522,29 @@ function salvaDalModulo(foglio) {
       .filter((testo) => testo !== ''),
     mansioniSuperiori: campo('mansioniSuperiori').checked,
     reperibilita: campo('reperibilita').checked,
+    disponibilita: campo('disponibilita').checked,
+    straordinario: campo('straordinario').checked,
+    straordinarioInizio: '',
+    straordinarioFine: '',
+    minutiStraordinario: 0,
+    straordinarioRecupero: false,
+    // Spese (0 se vuote)
+    spesaVitto: Number(campo('spesaVitto').value) || 0,
+    spesaAlloggio: Number(campo('spesaAlloggio').value) || 0,
+    km: Number(campo('km').value) || 0,
+    spesaAltro: Number(campo('spesaAltro').value) || 0,
   };
+  if (dati.straordinario) {
+    dati.straordinarioRecupero = (modulo.querySelector('[name="straordinarioRecupero"]:checked') || {}).value === 'si';
+    dati.straordinarioInizio = campo('straordinarioInizio').value;
+    dati.straordinarioFine = campo('straordinarioFine').value;
+    dati.minutiStraordinario = minutiTra(dati.straordinarioInizio, dati.straordinarioFine) || 0;
+  }
 
   // ---- Controlli ----
   const errori = [];
+  if (dati.straordinario && !dati.straordinarioInizio) errori.push("l'ora di inizio dello straordinario");
+  if (dati.straordinario && !dati.straordinarioFine) errori.push("l'ora di fine dello straordinario");
   if (!dati.data) errori.push('la data');
   if (!dati.oraInizio) errori.push("l'ora di inizio");
   if (!dati.oraFine) errori.push("l'ora di fine");

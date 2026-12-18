@@ -134,8 +134,11 @@ function cella(valore) {
 export function esportaCSV() {
   const intestazione = [
     'Data', 'Giorno', 'Ora inizio', 'Ora fine', 'Tipo', 'Luoghi',
-    'Motivazione', 'Mansioni superiori', 'Reperibilità',
+    'Motivazione', 'Mansioni superiori', 'Reperibilità', 'Disponibilità',
+    'Straordinario inizio', 'Straordinario fine', 'Ore straordinario', 'Straordinario a recupero',
+    'Spese vitto', 'Spese pernottamento', 'Km auto propria', 'Altre spese',
   ];
+  const numero = (n) => (Number(n) ? Number(n).toLocaleString('it-IT') : '');
 
   const righe = leggiInterventi()
     .sort((a, b) => (a.data + a.oraInizio).localeCompare(b.data + b.oraInizio))
@@ -149,6 +152,18 @@ export function esportaCSV() {
       i.motivazione,
       i.mansioniSuperiori ? 'Sì' : 'No',
       i.reperibilita ? 'Sì' : 'No',
+      i.disponibilita ? 'Sì' : 'No',
+      i.straordinario ? i.straordinarioInizio : '',
+      i.straordinario ? i.straordinarioFine : '',
+      // ore in decimali con la virgola (es. 2,5) così Excel le può sommare
+      i.straordinario && i.minutiStraordinario
+        ? (i.minutiStraordinario / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 })
+        : '',
+      i.straordinario ? (i.straordinarioRecupero ? 'Sì' : 'No') : '',
+      numero(i.spesaVitto),
+      numero(i.spesaAlloggio),
+      numero(i.km),
+      numero(i.spesaAltro),
     ]);
 
   // Il ";" come separatore è quello che usa Excel in italiano.

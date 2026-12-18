@@ -11,6 +11,11 @@ import {
   leggiImpostazioni, leggiGiornate, salvaGiornate, leggiInterventi, salvaCambioReperibilita,
 } from './storage.js';
 import { recuperoDisponibile } from './recuperi.js';
+import { calcolaSaldoOre, testoOre, MINUTI_GIORNO_RECUPERO } from './saldoore.js';
+import { calcolaSoppresse } from './ferie.js';
+
+// Durata dei turni (per proporre le ore di un giorno di recupero)
+const MINUTI_TURNO_PREVISTO = { M: 456, P: 456, N: 456, G: 516 };
 import { protezioneHtml } from './utili.js';
 import { apriModulo, interventiDelGiorno, htmlCardIntervento, attivaCardInterventi } from './interventi.js';
 import { avviso, chiediConferma } from './dialogo.js';
@@ -106,6 +111,26 @@ function htmlModifica(info) {
     `;
   }
 
+  // --- Recupero ore di straordinario: quante ore usi ---
+  if (modalita === 'recuperoOre') {
+    const minuti = MINUTI_TURNO_PREVISTO[info.previsto] || MINUTI_GIORNO_RECUPERO;
+    const predefinito = `${String(Math.floor(minuti / 60)).padStart(2, '0')}:${String(minuti % 60).padStart(2, '0')}`;
+    return `
+      <div class="pannello-modifica">
+        <p class="etichetta">⏱️ Recupero ore di straordinario</p>
+        <p class="testo-aiuto">Hai ${testoOre(calcolaSaldoOre().saldoMinuti)} a recupero.</p>
+        <label class="campo">
+          <span>Ore che recuperi</span>
+          <input type="time" id="campo-ore-recupero" value="${predefinito}">
+        </label>
+        <div class="riga-pulsanti">
+          <button type="button" class="pulsante-secondario" data-azione="annulla">Annulla</button>
+          <button type="button" class="pulsante-primario" data-azione="salva-recupero-ore">Salva</button>
+        </div>
+      </div>
+    `;
+  }
+
   // --- Cambio turno: scelgo il nuovo turno ---
   if (modalita === 'cambio') {
     const scelte = TURNI_SCEGLIBILI.map((codice) => `
@@ -132,6 +157,8 @@ function htmlModifica(info) {
         <button type="button" class="azione" data-azione="malattia">🤒<span>Malattia</span></button>
         <button type="button" class="azione" data-azione="cambio">🔄<span>Cambio turno</span></button>
         <button type="button" class="azione" data-azione="recupero">♻️<span>Recupero 7814</span></button>
+        <button type="button" class="azione" data-azione="recuperoOre">⏱️<span>Recupero ore</span></button>
+        <button type="button" class="azione" data-azione="festSoppressa">🎗️<span>Fest. soppressa</span></button>
       </div>
       ${info.modifica ? `
         <button type="button" class="pulsante-secondario largo" data-azione="ripristina">
@@ -260,6 +287,22 @@ async function segnaRecupero() {
   salvaGiornate([giornoSelezionato], { tipo: 'recupero' });
 }
 
+/** Segna il giorno come festività soppressa (avvisa se quell'anno sono finite) */
+async function segnaFestSoppressa() {
+  const s = calcolaSoppresse(Number(giornoSelezionato.slice(0, 4)));
+  if (!s || s.residue <= 0) {
+    const ok = await chiediConferma(
+      'Festività soppresse finite',
+      `Per il ${giornoSelezionato.slice(0, 4)} non risultano festività soppresse da usare. Segnarla lo stesso?`,
+      'Segna',
+      false,
+    );
+    if (!ok) return;
+  }
+  modalita = null;
+  salvaGiornate([giornoSelezionato], { tipo: 'festSoppressa' });
+}
+
 /** Gli interventi del giorno selezionato + pulsante per aggiungerne uno */
 function htmlInterventiGiorno() {
   const lista = interventiDelGiorno(giornoSelezionato);
@@ -307,7 +350,15 @@ function attivaPannelloModifica(contenitore) {
 
       if (azione === 'recupero') {
         segnaRecupero();
-      } else if (azione === 'ferie' || azione === 'malattia' || azione === 'cambio') {
+      } else if (azione === 'festSoppressa') {
+        segnaFestSoppressa();
+      } else if (azione === 'salva-recupero-ore') {
+        const [h, m] = (contenitore.querySelector('#campo-ore-recupero').value || '0:0').split(':').map(Number);
+        const minuti = h * 60 + m;
+        if (!minuti) { avviso('Ore mancanti', 'Scrivi quante ore recuperi.'); return; }
+        modalita = null;
+        salvaGiornate([giornoSelezionato], { tipo: 'recuperoOre', minuti });
+      } else if (azione === 'ferie' || azione === 'malattia' || azione === 'cambio' || azione === 'recuperoOre') {
         modalita = azione;          // apro il pannello giusto
         disegnaCalendario();
       } else if (azione === 'annulla') {
@@ -374,6 +425,8 @@ export function disegnaCalendario() {
       <span><i class="chip-turno chip-mini turno-ferie"></i>Ferie</span>
       <span><i class="chip-turno chip-mini turno-malattia"></i>Malattia</span>
       <span><i class="chip-turno chip-mini turno-rec"></i>Recupero 7814</span>
+      <span><i class="chip-turno chip-mini turno-ro"></i>Recupero ore</span>
+      <span><i class="chip-turno chip-mini turno-fs"></i>Festività soppressa</span>
       <span><i class="chip-mini segno-reperibile"></i>Reperibile (non P)</span>
       <span><i class="chip-mini segno-modificato"></i>Modificato</span>
     </div>

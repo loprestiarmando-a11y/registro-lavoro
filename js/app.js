@@ -11,6 +11,7 @@ import { disegnaCalendario } from './calendario.js';
 import { disegnaImpostazioni } from './impostazioni.js';
 import { disegnaStorico } from './storico.js';
 import { disegnaRiepilogo } from './riepilogo.js';
+import { disegnaBusta } from './bustapaga-vista.js';
 import { avviaServiceWorker } from './pwa.js';
 import { assicuraAccesso } from './accesso.js';
 import { mostraNovitaSeServe } from './novita.js';
@@ -63,6 +64,7 @@ function aggiornaTutto() {
   disegnaCalendario();
   disegnaStorico();
   disegnaRiepilogo();
+  disegnaBusta();
   disegnaImpostazioni();
 }
 

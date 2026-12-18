@@ -187,6 +187,7 @@ button {
 
 .nav-pulsante {
   flex: 1;
+  min-width: 0;   /* 6 schede: si stringono senza uscire dallo schermo */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -796,6 +797,74 @@ button {
 
 .tag-rep  { color: var(--turno-p); }
 .tag-mans { color: #fb923c; }
+.tag-stra { color: #a78bfa; }
+.tag-disp { color: #34d399; }
+.tag-spese { color: #fbbf24; }
+.busta-ok .busta-importo { color: #34d399; }
+.busta-diff .busta-importo { color: #fbbf24; }
+.tabella-annua { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9rem; }
+.tabella-annua th, .tabella-annua td { padding: 6px 4px; text-align: right; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.tabella-annua th:first-child, .tabella-annua td:first-child { text-align: left; }
+.blocco-spese .riga-due { margin-top: 10px; }
+.saldo-ore { font-size: 1.8rem; font-weight: 800; color: #a78bfa; margin: 4px 0; }
+.saldo-ferie { font-size: 1.8rem; font-weight: 800; color: #22d3ee; margin: 4px 0; }
+.turno-ro { --colore-turno: #a78bfa; --testo-turno: #1e1033; }
+.turno-fs { --colore-turno: #2dd4bf; --testo-turno: #042f2e; }
+.saldo-fs { font-size: 1.8rem; font-weight: 800; color: #2dd4bf; margin: 4px 0; }
+
+/* Straordinario nel modulo: orari e totale ore */
+.blocco-straordinario[hidden] { display: none; }
+.blocco-straordinario {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--sfondo-card);
+  border: 1px solid var(--bordo);
+}
+.totale-straordinario {
+  margin-top: 10px;
+  font-size: 0.95rem;
+  color: var(--testo-secondario);
+}
+.totale-straordinario b { color: var(--accento); font-size: 1.05rem; }
+.scelta-recupero { margin-top: 10px; grid-template-columns: 1fr 1fr; }
+
+/* ---- Previsione busta paga (Riepilogo) ---- */
+.busta-titolo { font-weight: 700; font-size: 1.05rem; }
+.busta-periodo { font-size: 0.85rem; color: var(--testo-secondario); margin-top: 2px; }
+.busta-netto-etichetta { margin-top: 14px; font-size: 0.85rem; color: var(--testo-secondario); }
+.busta-netto { font-size: 2.2rem; font-weight: 800; color: #34d399; line-height: 1.1; }
+.busta-totali {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+.busta-totali div {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--sfondo-card-alto);
+  border: 1px solid var(--bordo);
+}
+.busta-totali span { font-size: 0.8rem; color: var(--testo-secondario); }
+.busta-avviso { font-size: 0.85rem; color: #fbbf24; margin: 6px 0; }
+.busta-dettagli { margin-top: 8px; }
+.busta-riga {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--bordo);
+}
+.busta-riga:last-of-type { border-bottom: none; }
+.busta-nome { font-size: 0.92rem; }
+.busta-dettaglio { font-size: 0.78rem; color: var(--testo-secondario); margin-top: 2px; }
+.busta-importo { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.busta-figurativa { opacity: 0.6; }
+.busta-esente { color: #34d399; font-weight: 600; }
+.modulo-busta select.selettore { width: 100%; }
 
 /* Pallino "ci sono interventi" nel calendario */
 .cal-pallino {
@@ -1385,6 +1454,8 @@ body.foglio-aperto {
 .tile-totale    { --colore-tile: var(--testo-secondario); }
 .tile-rep       { --colore-tile: var(--turno-p); }
 .tile-chiamate  { --colore-tile: var(--turno-p); }
+.tile-disp      { --colore-tile: #34d399; }
+.tile-stra      { --colore-tile: #a78bfa; }
 .tile-ferie     { --colore-tile: #22d3ee; }
 .tile-malattia  { --colore-tile: #a855f7; }
 

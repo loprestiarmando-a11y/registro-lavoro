@@ -37,6 +37,9 @@ export const TIPI_TURNO = {
   MALATTIA: { sigla: 'MAL', nome: 'Malattia', classe: 'turno-malattia', assenza: true },
   // Recupero riposo da festività (7814): giorno libero che "consuma" un recupero
   RECUPERO: { sigla: 'REC', nome: 'Recupero festività', classe: 'turno-rec', assenza: true },
+  // Giorno libero che "consuma" ore di straordinario messe a recupero
+  RECUPERO_ORE: { sigla: 'RO', nome: 'Recupero ore', classe: 'turno-ro', assenza: true },
+  FEST_SOPPRESSA: { sigla: 'FS', nome: 'Festività soppressa', classe: 'turno-fs', assenza: true },
 };
 
 // I turni che puoi scegliere con "Cambio turno"
@@ -107,6 +110,8 @@ export function turnoEffettivo(iso, imp, giornate = {}) {
     if (speciale.tipo === 'ferie')    return 'FERIE';
     if (speciale.tipo === 'malattia') return 'MALATTIA';
     if (speciale.tipo === 'recupero') return 'RECUPERO';
+    if (speciale.tipo === 'recuperoOre') return 'RECUPERO_ORE';
+    if (speciale.tipo === 'festSoppressa') return 'FEST_SOPPRESSA';
     if (speciale.tipo === 'cambio')   return speciale.turno;
   }
   if (nomeFestivita(iso)) return 'FEST';
@@ -189,5 +194,7 @@ export function testoOrario(info) {
   if (info.codice === 'FERIE') return 'Giornata di ferie';
   if (info.codice === 'MALATTIA') return 'Giornata di malattia';
   if (info.codice === 'RECUPERO') return 'Riposo recuperato (7814)';
+  if (info.codice === 'RECUPERO_ORE') return 'Recupero ore di straordinario';
+  if (info.codice === 'FEST_SOPPRESSA') return 'Permesso per festività soppressa';
   return `${info.inizio} – ${info.fine}`;
 }

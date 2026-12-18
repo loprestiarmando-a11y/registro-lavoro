@@ -12,6 +12,11 @@ import { apriModulo, interventiDelGiorno, htmlCardIntervento, attivaCardInterven
 import { serveBackup, giorniDallUltimoBackup } from './backup.js';
 import { protezioneHtml } from './utili.js';
 import { htmlRiquadroRecuperi } from './recuperi.js';
+import { htmlRiquadroSaldoOre } from './saldoore.js';
+import { htmlRiquadroFerie } from './ferie.js';
+
+// Saldo ferie cambiato nelle Impostazioni → aggiorno la schermata Oggi
+window.addEventListener('ferie-aggiornate', () => disegnaHome());
 
 // Il pulsante "+ Nuovo intervento" apre il modulo con la data di oggi
 document.getElementById('pulsante-nuovo-intervento')
@@ -69,6 +74,7 @@ export function disegnaHome() {
 
   // Prima apertura: nessuna squadra scelta → chiedo di sceglierla
   if (!imp.squadra) {
+    document.getElementById('saldi-oggi').innerHTML = '';
     contenitore.innerHTML = `
       <div class="card card-evidenza benvenuto">
         <p class="benvenuto-titolo">Benvenuto 👋</p>
@@ -129,6 +135,13 @@ export function disegnaHome() {
       ${domani.reperibile ? '<span class="badge-reperibile piccolo">Rep.</span>' : ''}
     </div>
 
+  `;
+
+  // Sotto il pulsante "Nuovo intervento": prima le ore a recupero,
+  // poi i recuperi festività, infine ferie e festività soppresse
+  document.getElementById('saldi-oggi').innerHTML = `
+    ${htmlRiquadroSaldoOre()}
     ${htmlRiquadroRecuperi()}
+    ${htmlRiquadroFerie()}
   `;
 }

@@ -17,6 +17,8 @@ import { avviso, chiediConferma } from './dialogo.js';
 import { utenteCorrente, esci } from './accesso.js';
 import { protezioneHtml } from './utili.js';
 import { oggiISO } from './date.js';
+import { htmlImpostazioniBusta, attivaImpostazioniBusta } from './bustapaga-vista.js';
+import { htmlImpostazioniFerie, attivaImpostazioniFerie } from './ferie.js';
 import {
   installazionePossibile, installaApp, appInstallata, eIPhone, versioneOffline,
 } from './pwa.js';
@@ -73,6 +75,10 @@ export function disegnaImpostazioni() {
 
     <!-- Salto di riga e tabella turni: riempito da js/impostazioni-turni.js -->
     <div class="pila" id="impostazioni-turni"></div>
+
+    ${htmlImpostazioniFerie()}
+
+    ${htmlImpostazioniBusta()}
 
     <div class="card" id="sezione-backup">
       <p class="etichetta">Backup dei dati</p>
@@ -135,6 +141,8 @@ export function disegnaImpostazioni() {
 
   attivaSceltaSquadra(contenitore);
   attivaBackup(contenitore);
+  attivaImpostazioniBusta(contenitore);
+  attivaImpostazioniFerie(contenitore);
   disegnaImpostazioniTurni();
 
   // Turni nel calendario del telefono

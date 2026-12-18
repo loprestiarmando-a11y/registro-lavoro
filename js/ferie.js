@@ -1,0 +1,183 @@
+/* =========================================================
+   FERIE.JS – giorni di ferie che ti restano
+   Parti dal saldo scritto in una busta ("ferie residue al …"):
+   l'app toglie i giorni di ferie segnati nel calendario dopo
+   quella data e aggiunge le ferie annue ogni 1° gennaio.
+   Contano solo i giorni in cui avresti lavorato (non riposi
+   e non festivi).
+   ========================================================= */
+
+import { leggiImpostazioni, salvaImpostazioni, leggiGiornate } from './storage.js';
+import { turnoDaSchema, TIPI_TURNO } from './turni.js';
+import { nomeFestivita } from './festivita.js';
+import { oggiISO, formatoLungo } from './date.js';
+
+// soppresseAnno: permessi per festività soppresse all'anno (di legge sono 4)
+// soppresseUsateExtra: { anno, giorni } già usati quell'anno ma non segnati nel calendario
+export const FERIE_PREDEFINITE = {
+  dataSaldo: '', giorniSaldo: 0, annue: 0, soppresseAnno: 4, soppresseUsateExtra: null,
+};
+
+export function leggiDatiFerie() {
+  return { ...FERIE_PREDEFINITE, ...(leggiImpostazioni().ferie || {}) };
+}
+
+/** Salva senza ridisegnare le Impostazioni (il cursore resta nel campo) */
+export function salvaDatiFerie(dati) {
+  const imp = leggiImpostazioni();
+  imp.ferie = { ...leggiDatiFerie(), ...dati };
+  salvaImpostazioni(imp, { silenzioso: true });
+  window.dispatchEvent(new Event('ferie-aggiornate'));
+}
+
+/**
+ * Il saldo ferie.
+ * Restituisce null se non hai ancora inserito il saldo di partenza.
+ */
+export function calcolaFerie() {
+  const f = leggiDatiFerie();
+  const imp = leggiImpostazioni();
+  if (!f.dataSaldo || !imp.squadra) return null;
+
+  const giornate = leggiGiornate();
+  const oggi = oggiISO();
+  let usate = 0;
+  let programmate = 0;
+  for (const iso of Object.keys(giornate)) {
+    if (giornate[iso].tipo !== 'ferie' || iso <= f.dataSaldo) continue;
+    // Conta solo se quel giorno avresti lavorato
+    if (TIPI_TURNO[turnoDaSchema(iso, imp)].riposo || nomeFestivita(iso)) continue;
+    if (iso <= oggi) usate++;
+    else programmate++;
+  }
+
+  // Ferie dell'anno nuovo: si aggiungono ogni 1° gennaio dopo la data del saldo
+  const anniNuovi = Math.max(0, Number(oggi.slice(0, 4)) - Number(f.dataSaldo.slice(0, 4)));
+  const maturate = anniNuovi * (Number(f.annue) || 0);
+
+  const residue = Number(f.giorniSaldo) + maturate - usate;
+  return { residue, programmate, dopoProgrammate: residue - programmate, usate, maturate, dati: f };
+}
+
+/**
+ * Festività soppresse dell'anno: N all'anno, scadono il 31 dicembre.
+ * Restituisce null se le hai disattivate (0 all'anno).
+ */
+export function calcolaSoppresse(anno = Number(oggiISO().slice(0, 4))) {
+  const f = leggiDatiFerie();
+  const totali = Number(f.soppresseAnno) || 0;
+  if (!totali) return null;
+  const giornate = leggiGiornate();
+  const oggi = oggiISO();
+  const giorni = Object.keys(giornate)
+    .filter((iso) => iso.startsWith(`${anno}-`) && giornate[iso].tipo === 'festSoppressa')
+    .sort();
+  const extra = f.soppresseUsateExtra?.anno === anno ? Number(f.soppresseUsateExtra.giorni) || 0 : 0;
+  const usate = giorni.filter((iso) => iso <= oggi).length + extra;
+  const programmate = giorni.filter((iso) => iso > oggi).length;
+  return {
+    anno, totali, usate, programmate, extra, giorni,
+    residue: totali - usate - programmate,
+    scadenza: `${anno}-12-31`,
+  };
+}
+
+/** Riquadro festività soppresse per la schermata Oggi */
+function htmlRiquadroSoppresse() {
+  const s = calcolaSoppresse();
+  if (!s) return '';
+  const giorniAllaScadenza = Math.round((new Date(s.scadenza) - new Date(oggiISO())) / 86400000);
+  const urgente = s.residue > 0 && giorniAllaScadenza <= 60;
+  return `
+    <div class="card">
+      <p class="etichetta">🎗️ Festività soppresse ${s.anno}</p>
+      <p class="saldo-fs">${s.residue} su ${s.totali} da usare</p>
+      ${s.programmate ? `<p class="testo-aiuto">${s.programmate} già segnate nel calendario.</p>` : ''}
+      <p class="${urgente ? 'nota nota-festa' : 'testo-aiuto'}">
+        ${s.residue > 0 ? `Scadono il 31 dicembre${urgente ? ` (tra ${giorniAllaScadenza} giorni)` : ''}: dopo si perdono.` : 'Le hai usate tutte per quest\'anno.'}
+      </p>
+      <p class="testo-aiuto piccolo">Per usarne una: Calendario → tocca il giorno → 🎗️ Fest. soppressa.</p>
+    </div>`;
+}
+
+/** Riquadri per la schermata Oggi: ferie e poi festività soppresse */
+export function htmlRiquadroFerie() {
+  return htmlRiquadroSaldoFerie() + htmlRiquadroSoppresse();
+}
+
+function htmlRiquadroSaldoFerie() {
+  const r = calcolaFerie();
+  if (!r) return '';
+  return `
+    <div class="card">
+      <p class="etichetta">🌴 Ferie residue</p>
+      <p class="saldo-ferie">${r.residue.toLocaleString('it-IT')} giorni</p>
+      ${r.programmate ? `<p class="testo-aiuto">${r.programmate} già segnate nel calendario: dopo ne restano <b>${r.dopoProgrammate.toLocaleString('it-IT')}</b>.</p>` : ''}
+      <p class="testo-aiuto piccolo">Dal saldo del ${formatoLungo(r.dati.dataSaldo)} (${Number(r.dati.giorniSaldo).toLocaleString('it-IT')} giorni)${r.usate ? `, usate ${r.usate}` : ''}.</p>
+    </div>`;
+}
+
+/** Scheda nelle Impostazioni */
+export function htmlImpostazioniFerie() {
+  const f = leggiDatiFerie();
+  const anno = Number(oggiISO().slice(0, 4));
+  const extraAnno = f.soppresseUsateExtra?.anno === anno ? f.soppresseUsateExtra.giorni : 0;
+  return `
+    <div class="card" id="sezione-ferie">
+      <p class="etichetta">Ferie e festività soppresse</p>
+      <p class="testo-aiuto">
+        Copia dalla busta paga le ferie che ti restano ("Ferie anno corrente" + "Ferie anno prec.")
+        e la data della busta. L'app toglie da sola i giorni di ferie che segni nel calendario.
+      </p>
+      <form id="modulo-ferie" class="modulo">
+        <div class="riga-due">
+          <label class="campo">
+            <span>Saldo al</span>
+            <input type="date" name="dataSaldo" value="${f.dataSaldo || ''}">
+          </label>
+          <label class="campo">
+            <span>Giorni residui</span>
+            <input type="number" inputmode="decimal" step="0.5" min="0" name="giorniSaldo" value="${f.giorniSaldo || ''}" placeholder="0">
+          </label>
+        </div>
+        <label class="campo">
+          <span>Ferie all'anno (giorni)</span>
+          <input type="number" inputmode="decimal" step="0.5" min="0" name="annue" value="${f.annue || ''}" placeholder="0">
+          <small class="testo-aiuto">Si aggiungono ogni 1° gennaio.</small>
+        </label>
+        <p class="etichetta spazio-sopra">Festività soppresse</p>
+        <div class="riga-due">
+          <label class="campo">
+            <span>All'anno (giorni)</span>
+            <input type="number" inputmode="numeric" step="1" min="0" name="soppresseAnno" value="${f.soppresseAnno ?? 4}">
+          </label>
+          <label class="campo">
+            <span>Già usate nel ${anno} fuori dall'app</span>
+            <input type="number" inputmode="numeric" step="1" min="0" name="soppresseUsateExtra" value="${extraAnno || ''}" placeholder="0">
+          </label>
+        </div>
+        <small class="testo-aiuto">Scadono ogni 31 dicembre. Metti 0 all'anno per non vederle. Segna nel secondo campo
+          quelle che hai già preso quest'anno prima di segnarle nel calendario.</small>
+        <p class="testo-aiuto" id="ferie-salvate"></p>
+      </form>
+    </div>`;
+}
+
+export function attivaImpostazioniFerie(contenitore) {
+  const modulo = contenitore.querySelector('#modulo-ferie');
+  if (!modulo) return;
+  modulo.addEventListener('submit', (e) => e.preventDefault());
+  modulo.addEventListener('change', () => {
+    salvaDatiFerie({
+      dataSaldo: modulo.elements.dataSaldo.value,
+      giorniSaldo: Number(modulo.elements.giorniSaldo.value) || 0,
+      annue: Number(modulo.elements.annue.value) || 0,
+      soppresseAnno: modulo.elements.soppresseAnno.value === '' ? 0 : Number(modulo.elements.soppresseAnno.value),
+      soppresseUsateExtra: {
+        anno: Number(oggiISO().slice(0, 4)),
+        giorni: Number(modulo.elements.soppresseUsateExtra.value) || 0,
+      },
+    });
+    modulo.querySelector('#ferie-salvate').textContent = '✅ Salvato: il saldo è nella schermata Oggi.';
+  });
+}

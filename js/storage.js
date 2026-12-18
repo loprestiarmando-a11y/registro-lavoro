@@ -31,9 +31,11 @@ export function leggiImpostazioni() {
 }
 
 /** Salva le impostazioni e avvisa l'app che qualcosa è cambiato */
-export function salvaImpostazioni(impostazioni) {
+export function salvaImpostazioni(impostazioni, { silenzioso = false } = {}) {
   localStorage.setItem(CHIAVE_IMPOSTAZIONI, JSON.stringify(impostazioni));
-  avvisaCambiamento();
+  // "silenzioso": non ridisegno tutto (serve mentre compili un modulo,
+  // così il campo successivo non perde il cursore)
+  if (!silenzioso) avvisaCambiamento();
 }
 
 // ---------------------------------------------------------
@@ -133,6 +135,26 @@ export function eliminaIntervento(id) {
 }
 
 // ---------------------------------------------------------
+// BUSTE VERE (per il controllo con la previsione)
+// { "2026-11": { netto: 2311.19, chiamateRep: 3, … } }
+// ---------------------------------------------------------
+const CHIAVE_BUSTE_REALI = 'registroLavoro.busteReali';
+
+export function leggiBusteReali() {
+  const testo = localStorage.getItem(CHIAVE_BUSTE_REALI);
+  return testo ? JSON.parse(testo) : {};
+}
+
+/** Salva (o cancella, con dati = null) la busta vera di un mese "AAAA-MM" */
+export function salvaBustaReale(mese, dati) {
+  const buste = leggiBusteReali();
+  if (dati) buste[mese] = dati;
+  else delete buste[mese];
+  localStorage.setItem(CHIAVE_BUSTE_REALI, JSON.stringify(buste));
+  window.dispatchEvent(new Event('busta-aggiornata'));
+}
+
+// ---------------------------------------------------------
 // BACKUP: tutti i dati in un unico oggetto, e viceversa
 // ---------------------------------------------------------
 const CHIAVE_ULTIMO_BACKUP = 'registroLavoro.ultimoBackup';
@@ -148,6 +170,7 @@ export function esportaTutto() {
     giornate: leggiGiornate(),
     cambiReperibilita: leggiCambiReperibilita(),
     interventi: leggiInterventi(),
+    busteReali: leggiBusteReali(),
   };
 }
 
@@ -158,6 +181,7 @@ export function importaTutto(backup) {
   localStorage.setItem(CHIAVE_INTERVENTI, JSON.stringify(backup.interventi));
   // I backup fatti prima di questa funzione non hanno i cambi di reperibilità
   localStorage.setItem(CHIAVE_CAMBI_REP, JSON.stringify(backup.cambiReperibilita || {}));
+  localStorage.setItem(CHIAVE_BUSTE_REALI, JSON.stringify(backup.busteReali || {}));
   avvisaCambiamento();
 }
 
