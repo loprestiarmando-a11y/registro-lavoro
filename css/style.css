@@ -2051,3 +2051,33 @@ body.bloccato {
   min-height: 64px;
   padding: 6px;
 }
+
+/* ---- Campi a due colonne: su telefono non devono uscire dalla scheda ---- */
+.riga-due { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; }
+.campo { min-width: 0; }
+.campo input,
+.campo select,
+.selettore {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+/* iPhone: data e menu con lo stesso aspetto degli altri campi */
+.campo input[type="date"],
+.campo select,
+.selettore {
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
+  min-height: 50px;
+}
+.campo input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+.campo select,
+.selettore {
+  padding-right: 36px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}

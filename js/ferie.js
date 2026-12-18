@@ -152,7 +152,7 @@ export function htmlImpostazioniFerie() {
             <input type="number" inputmode="numeric" step="1" min="0" name="soppresseAnno" value="${f.soppresseAnno ?? 4}">
           </label>
           <label class="campo">
-            <span>Già usate nel ${anno} fuori dall'app</span>
+            <span>Già usate nel ${anno}</span>
             <input type="number" inputmode="numeric" step="1" min="0" name="soppresseUsateExtra" value="${extraAnno || ''}" placeholder="0">
           </label>
         </div>
