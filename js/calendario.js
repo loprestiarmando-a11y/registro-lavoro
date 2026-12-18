@@ -154,11 +154,11 @@ function htmlModifica(info) {
       <p class="etichetta">Modifica giornata</p>
       <div class="griglia-azioni">
         <button type="button" class="azione" data-azione="ferie">🌴<span>Ferie</span></button>
-        <button type="button" class="azione" data-azione="malattia">🤒<span>Malattia</span></button>
+        <button type="button" class="azione" data-azione="festSoppressa">🎗️<span>Fest. soppressa</span></button>
+        <button type="button" class="azione" data-azione="recuperoOre">⏱️<span>Recupero ore</span></button>
         <button type="button" class="azione" data-azione="cambio">🔄<span>Cambio turno</span></button>
         <button type="button" class="azione" data-azione="recupero">♻️<span>Recupero 7814</span></button>
-        <button type="button" class="azione" data-azione="recuperoOre">⏱️<span>Recupero ore</span></button>
-        <button type="button" class="azione" data-azione="festSoppressa">🎗️<span>Fest. soppressa</span></button>
+        <button type="button" class="azione" data-azione="malattia">🤒<span>Malattia</span></button>
       </div>
       ${info.modifica ? `
         <button type="button" class="pulsante-secondario largo" data-azione="ripristina">
