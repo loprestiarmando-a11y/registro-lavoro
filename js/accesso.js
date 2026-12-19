@@ -13,7 +13,7 @@ const CHIAVE_ACCESSO = 'registroLavoro.accesso';
 
 // ---- Codice legato a UN telefono (servizio Cloudflare, vedi server/) ----
 // Indirizzo del servizio: vuoto = controllo spento (l'app funziona come prima)
-const URL_CONTROLLO = '';
+const URL_CONTROLLO = 'https://registro-lavoro-accesso.registro-lavoro-turni.workers.dev';
 // La chiave segreta di questo telefono: resta anche se esci, così rientri dallo stesso telefono
 const CHIAVE_TELEFONO = 'registroLavoro.chiaveTelefono';
 // Messaggio da mostrare sulla schermata del codice dopo un blocco
