@@ -413,7 +413,10 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   function contaStraordinario(i) {
     const { fasce, notturni } = fasceStraordinario(i.data, i.straordinarioInizio, i.straordinarioFine);
     const orario = pagaOraria(b, i.data);
-    const dove = i.straordinarioRecupero ? 'recupero' : 'pagato';
+    // Tutte le ore vanno nel monte ore: in questa busta si paga solo la parte
+    // di maggiorazione oltre il 18% (art. 79 p.5.3). Se poi non le recuperi
+    // entro 2 mesi, le ore vengono pagate (vedi sotto).
+    const dove = 'recupero';
     for (const [fascia, minuti] of Object.entries(fasce)) {
       str[dove][fascia] += minuti;
       const ore = minuti / 60;
@@ -428,11 +431,10 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   // Straordinari
   const testoFasce = (f) => Object.entries(f).filter(([, m]) => m)
     .map(([k, m]) => `${(m / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 })} h ${NOMI_FASCE[k]}`).join(', ');
-  aggiungi('Straordinario pagato', str.euroPagato, 'imponibile', testoFasce(str.pagato));
-  aggiungi('Straordinario a recupero (differenza maggiorazione)', str.euroRecupero, 'imponibile', testoFasce(str.recupero));
+  aggiungi('Straordinario (maggiorazione oltre il 18%)', str.euroRecupero, 'imponibile', testoFasce(str.recupero));
 
-  // Ore a recupero non usate entro 2 mesi: pagate nel periodo in cui scadono
-  // (feriale diurno: la differenza di maggiorazione è già stata pagata)
+  // Ore del monte ore non usate entro 2 mesi: pagate nel periodo in cui scadono
+  // (paga oraria + 18%: il resto della maggiorazione è già stato pagato)
   const scadute = oreScaduteTra(periodo.da, periodo.a);
   const minutiScaduti = scadute.reduce((t, x) => t + x.residuo, 0);
   const euroScaduti = scadute.reduce((t, x) => t + (x.residuo / 60) * pagaOraria(b, x.data) * (1 + MAGGIORAZIONI.ferialeDiurno), 0);

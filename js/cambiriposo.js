@@ -2,7 +2,7 @@
    CAMBIRIPOSO.JS – quando lavori in un giorno di riposo
    Guarda i cambi turno del calendario:
    - da RGLS a M / N / P / G → tutta la giornata è straordinario
-     (pagato o a recupero, lo scegli nel cambio turno)
+     e va nel monte ore (come ogni straordinario)
    - da RISE a M / N / P / G → maturi un "riposo non goduto"
      (codice 7811) che non scade mai
    ========================================================= */
@@ -59,7 +59,6 @@ export function straordinariDaCambi() {
       straordinarioInizio: info.inizio,
       straordinarioFine: piuMinuti(info.inizio, minuti),
       minutiStraordinario: minuti,
-      straordinarioRecupero: Boolean(giornata.straordinarioRecupero),
     };
   });
 }

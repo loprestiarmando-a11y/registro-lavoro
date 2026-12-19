@@ -138,7 +138,7 @@ export function disegnaHome() {
 
   `;
 
-  // Sotto il pulsante "Nuovo intervento": prima le ore a recupero,
+  // Sotto il pulsante "Nuovo intervento": prima il monte ore,
   // poi i recuperi festività, infine ferie e festività soppresse
   document.getElementById('saldi-oggi').innerHTML = `
     ${htmlRiquadroSaldoOre()}

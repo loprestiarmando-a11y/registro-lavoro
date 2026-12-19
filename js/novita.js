@@ -13,9 +13,15 @@ import { utenteCorrente } from './accesso.js';
 
 export const NOVITA = [
   {
+    versione: '2.12',
+    elenco: [
+      '⏱️ Straordinario più semplice: non scegli più tra pagato e a recupero. Ogni ora va nel monte ore (lo vedi in Oggi): se esci prima segna "Recupero ore" nel calendario e le ore si scalano; quelle non usate entro 2 mesi vengono pagate in busta da sole.',
+    ],
+  },
+  {
     versione: '2.11',
     elenco: [
-      '⏱️ Cambio turno su un RGLS: se lo trasformi in M, N, P o G, le 7 h 36 della giornata contano da sole come straordinario (scegli se pagato o a recupero).',
+      '⏱️ Cambio turno su un RGLS: se lo trasformi in M, N, P o G, le 7 h 36 della giornata vanno da sole nel monte ore dello straordinario.',
       '🛌 Cambio turno su un RISE: se lo trasformi in M, N, P o G maturi un riposo non goduto (7811), che non scade mai. Li vedi in Oggi; per usarne uno: Calendario → tocca il giorno → "Riposo 7811".',
     ],
   },

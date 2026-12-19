@@ -1,6 +1,6 @@
 /* =========================================================
-   SALDOORE.JS – ore di straordinario messe a recupero
-   - ogni straordinario "A recupero" aggiunge ore al saldo
+   SALDOORE.JS – monte ore dello straordinario
+   - ogni ora di straordinario va nel monte ore
    - ogni giorno "RO" (Recupero ore) segnato nel calendario
      consuma le ore più vecchie ancora valide
    - le ore NON recuperate entro 2 mesi vengono pagate:
@@ -24,9 +24,9 @@ function dopoMesi(iso, mesi) {
 }
 
 /**
- * Calcola il saldo delle ore a recupero.
+ * Calcola il monte ore dello straordinario.
  * Restituisce:
- *  - accumuli: uno per ogni straordinario a recupero, con
+ *  - accumuli: uno per ogni straordinario, con
  *    minuti, usati, residuo, scadenza e se è già stato pagato
  *  - usi: i giorni RO con i minuti coperti e quelli "scoperti"
  *  - saldoMinuti: ore ancora da recuperare oggi
@@ -34,7 +34,7 @@ function dopoMesi(iso, mesi) {
  */
 export function calcolaSaldoOre() {
   const accumuli = [...leggiInterventi(), ...straordinariDaCambi()]
-    .filter((i) => i.straordinario && i.straordinarioRecupero && i.minutiStraordinario)
+    .filter((i) => i.straordinario && i.minutiStraordinario)
     .map((i) => ({
       data: i.data,
       minuti: i.minutiStraordinario,
@@ -74,7 +74,7 @@ export function calcolaSaldoOre() {
   return { accumuli, usi, saldoMinuti, prossimaScadenza };
 }
 
-/** Le ore a recupero che scadono (e vengono pagate) tra due date */
+/** Le ore del monte ore che scadono (e vengono pagate) tra due date */
 export function oreScaduteTra(da, a) {
   return calcolaSaldoOre().accumuli.filter((x) => x.residuo > 0 && x.scadenza >= da && x.scadenza <= a);
 }
@@ -86,7 +86,7 @@ export function testoOre(minuti) {
   return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
 }
 
-/** Riquadro per la schermata Oggi (vuoto se non hai mai messo ore a recupero) */
+/** Riquadro per la schermata Oggi (vuoto se non hai mai fatto straordinario) */
 export function htmlRiquadroSaldoOre() {
   const s = calcolaSaldoOre();
   if (s.accumuli.length === 0 && s.usi.length === 0) return '';
@@ -102,7 +102,7 @@ export function htmlRiquadroSaldoOre() {
 
   return `
     <div class="card">
-      <p class="etichetta">⏱️ Ore a recupero</p>
+      <p class="etichetta">⏱️ Monte ore straordinario</p>
       <p class="saldo-ore">${testoOre(s.saldoMinuti)}</p>
       ${prossima}
       ${avviso}

@@ -54,8 +54,6 @@ export function calcolaRiepilogo(annoScelto, meseScelto) {
     .map((s) => ({ ...s, data: s.giorno }))
     .filter((s) => s.data.startsWith(prefisso));
   const conStraordinario = [...interventi, ...daCambi].filter((i) => i.straordinario && i.minutiStraordinario);
-  const minutiRecupero = conStraordinario.filter((i) => i.straordinarioRecupero)
-    .reduce((tot, i) => tot + i.minutiStraordinario, 0);
 
   // Giorni di reperibilità, ferie e malattia: guardo ogni giorno del mese
   const reperibile = [];
@@ -88,7 +86,6 @@ export function calcolaRiepilogo(annoScelto, meseScelto) {
     // Straordinario: somma dei minuti di tutti gli interventi del mese
     minutiStraordinario: conStraordinario.reduce((tot, i) => tot + i.minutiStraordinario, 0),
     giorniStraordinario: giorniUnici(conStraordinario.map((i) => i.data)),
-    minutiRecupero,
     ferie,
     malattia,
     totaleInterventi: interventi.length,
@@ -142,7 +139,7 @@ export function disegnaRiepilogo() {
       ${htmlTile({ icona: '🛤️', classe: 'tile-indennita', titolo: 'Indennità di linea', valore: r.indennita.length, unita: giorniParola(r.indennita.length), giorni: r.indennita, extra: notaDoppi })}
       ${htmlTile({ icona: '🎓', classe: 'tile-formazione', titolo: 'Corsi', valore: r.formazione.length, unita: giorniParola(r.formazione.length), giorni: r.formazione })}
       ${htmlTile({ icona: '⭐', classe: 'tile-mansioni', titolo: 'Mansioni superiori', valore: r.mansioni.length, unita: giorniParola(r.mansioni.length), giorni: r.mansioni })}
-      ${htmlTile({ icona: '⏱️', classe: 'tile-stra', titolo: 'Straordinario', valore: (r.minutiStraordinario / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 }), unita: 'ore', giorni: r.giorniStraordinario, extra: r.minutiStraordinario ? `<p class="tile-giorni">${formatoOre(r.minutiStraordinario)}${r.minutiRecupero ? ` · di cui ${formatoOre(r.minutiRecupero)} a recupero` : ''}</p>` : '' })}
+      ${htmlTile({ icona: '⏱️', classe: 'tile-stra', titolo: 'Straordinario', valore: (r.minutiStraordinario / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 }), unita: 'ore', giorni: r.giorniStraordinario, extra: r.minutiStraordinario ? `<p class="tile-giorni">${formatoOre(r.minutiStraordinario)}</p>` : '' })}
       ${htmlTile({ icona: '🔧', classe: 'tile-totale', titolo: 'Interventi totali', valore: r.totaleInterventi, unita: r.totaleInterventi === 1 ? 'uscita' : 'uscite' })}
     </div>
 

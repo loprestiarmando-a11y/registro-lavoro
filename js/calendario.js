@@ -119,7 +119,7 @@ function htmlModifica(info) {
     return `
       <div class="pannello-modifica">
         <p class="etichetta">⏱️ Recupero ore di straordinario</p>
-        <p class="testo-aiuto">Hai ${testoOre(calcolaSaldoOre().saldoMinuti)} a recupero.</p>
+        <p class="testo-aiuto">Nel monte ore hai ${testoOre(calcolaSaldoOre().saldoMinuti)}.</p>
         <label class="campo">
           <span>Ore che recuperi</span>
           <input type="time" id="campo-ore-recupero" value="${predefinito}">
@@ -143,13 +143,7 @@ function htmlModifica(info) {
     // Lavoro in un giorno di riposo: spiego cosa succede
     let notaRiposo = '';
     if (info.previsto === 'RGLS') {
-      const recupero = Boolean(leggiGiornate()[giornoSelezionato]?.straordinarioRecupero);
-      notaRiposo = `
-        <p class="testo-aiuto">Da tabella è RGLS: se lavori (M, N, P o G) tutta la giornata, 7 h 36, conta come straordinario.</p>
-        <div class="scelta-tipo-griglia scelta-recupero">
-          <label class="scelta-tipo"><input type="radio" name="recuperoCambio" value="no" ${recupero ? '' : 'checked'}><span>💶 Pagato</span></label>
-          <label class="scelta-tipo"><input type="radio" name="recuperoCambio" value="si" ${recupero ? 'checked' : ''}><span>🔄 A recupero</span></label>
-        </div>`;
+      notaRiposo = '<p class="testo-aiuto">Da tabella è RGLS: se lavori (M, N, P o G) tutta la giornata, 7 h 36, va nel monte ore dello straordinario.</p>';
     } else if (info.previsto === 'RISE') {
       notaRiposo = '<p class="testo-aiuto">Da tabella è RISE: se lavori (M, N, P o G) maturi un riposo non goduto (7811), che non scade mai.</p>';
     }
@@ -195,8 +189,7 @@ function htmlDettaglio(imp, giornate) {
   }
   if (info.modifica === 'cambio' && TURNI_LAVORATIVI.includes(info.codice)) {
     if (info.previsto === 'RGLS') {
-      const recupero = giornate[info.data]?.straordinarioRecupero;
-      note += `<p class="nota nota-modifica">⏱️ Lavori su un RGLS: 7 h 36 di straordinario ${recupero ? 'a recupero' : 'pagato'}</p>`;
+      note += '<p class="nota nota-modifica">⏱️ Lavori su un RGLS: 7 h 36 di straordinario nel monte ore</p>';
     } else if (info.previsto === 'RISE') {
       note += '<p class="nota nota-modifica">🛌 Lavori su un RISE: maturi un riposo non goduto (7811)</p>';
     }
@@ -422,12 +415,7 @@ function attivaPannelloModifica(contenitore) {
       // Se scegli proprio il turno della tabella non serve salvare un cambio
       // (ma nei festivi sì: altrimenti tornerebbe FEST)
       if (turno === info.previsto && !info.festa) salvaGiornate([giornoSelezionato], null);
-      else {
-        const dati = { tipo: 'cambio', turno };
-        const scelta = contenitore.querySelector('input[name="recuperoCambio"]:checked');
-        if (scelta && TURNI_LAVORATIVI.includes(turno)) dati.straordinarioRecupero = scelta.value === 'si';
-        salvaGiornate([giornoSelezionato], dati);
-      }
+      else salvaGiornate([giornoSelezionato], { tipo: 'cambio', turno });
     });
   });
 }

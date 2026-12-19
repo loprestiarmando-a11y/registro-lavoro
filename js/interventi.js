@@ -116,7 +116,7 @@ export function htmlCardIntervento(i, mostraData = false, cercato = '') {
   }
   if (i.mansioniSuperiori) tag.push('<span class="tag tag-mans">⭐ Mansioni sup.</span>');
   if (i.straordinario && i.minutiStraordinario) {
-    tag.push(`<span class="tag tag-stra">⏱️ Straord. ${formatoOre(i.minutiStraordinario)}${i.straordinarioRecupero ? ' · recupero' : ''}</span>`);
+    tag.push(`<span class="tag tag-stra">⏱️ Straord. ${formatoOre(i.minutiStraordinario)}</span>`);
   }
 
   const card = `
@@ -343,16 +343,7 @@ export function apriModulo({ intervento = null, data = null } = {}) {
             </label>
           </div>
           <p class="totale-straordinario" id="totale-straordinario"></p>
-          <div class="scelta-tipo-griglia scelta-recupero">
-            <label class="scelta-tipo">
-              <input type="radio" name="straordinarioRecupero" value="no" ${d.straordinarioRecupero ? '' : 'checked'}>
-              <span>💶 Pagato</span>
-            </label>
-            <label class="scelta-tipo">
-              <input type="radio" name="straordinarioRecupero" value="si" ${d.straordinarioRecupero ? 'checked' : ''}>
-              <span>🔄 A recupero</span>
-            </label>
-          </div>
+          <p class="testo-aiuto piccolo">Le ore vanno nel monte ore: le usi con "Recupero ore" nel calendario, altrimenti dopo 2 mesi vengono pagate.</p>
         </div>
 
         <details class="spiegazione blocco-spese" ${haSpese(d) ? 'open' : ''}>
@@ -527,7 +518,6 @@ function salvaDalModulo(foglio) {
     straordinarioInizio: '',
     straordinarioFine: '',
     minutiStraordinario: 0,
-    straordinarioRecupero: false,
     // Spese (0 se vuote)
     spesaVitto: Number(campo('spesaVitto').value) || 0,
     spesaAlloggio: Number(campo('spesaAlloggio').value) || 0,
@@ -535,7 +525,6 @@ function salvaDalModulo(foglio) {
     spesaAltro: Number(campo('spesaAltro').value) || 0,
   };
   if (dati.straordinario) {
-    dati.straordinarioRecupero = (modulo.querySelector('[name="straordinarioRecupero"]:checked') || {}).value === 'si';
     dati.straordinarioInizio = campo('straordinarioInizio').value;
     dati.straordinarioFine = campo('straordinarioFine').value;
     dati.minutiStraordinario = minutiTra(dati.straordinarioInizio, dati.straordinarioFine) || 0;

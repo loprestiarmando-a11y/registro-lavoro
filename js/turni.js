@@ -37,7 +37,7 @@ export const TIPI_TURNO = {
   MALATTIA: { sigla: 'MAL', nome: 'Malattia', classe: 'turno-malattia', assenza: true },
   // Recupero riposo da festività (7814): giorno libero che "consuma" un recupero
   RECUPERO: { sigla: 'REC', nome: 'Recupero festività', classe: 'turno-rec', assenza: true },
-  // Giorno libero che "consuma" ore di straordinario messe a recupero
+  // Giorno libero che "consuma" ore del monte ore straordinario
   RECUPERO_ORE: { sigla: 'RO', nome: 'Recupero ore', classe: 'turno-ro', assenza: true },
   FEST_SOPPRESSA: { sigla: 'FS', nome: 'Festività soppressa', classe: 'turno-fs', assenza: true },
   // Giorno libero che usa un riposo non goduto (7811)
