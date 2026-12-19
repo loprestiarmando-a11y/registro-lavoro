@@ -14,8 +14,9 @@ import { oggiISO, formatoLungo } from './date.js';
 
 // soppresseAnno: permessi per festività soppresse all'anno (di legge sono 4)
 // soppresseUsateExtra: { anno, giorni } già usati quell'anno ma non segnati nel calendario
+// riposi7811Iniziali: riposi non goduti (7811) che avevi già prima di usare l'app
 export const FERIE_PREDEFINITE = {
-  dataSaldo: '', giorniSaldo: 0, annue: 0, soppresseAnno: 4, soppresseUsateExtra: null,
+  dataSaldo: '', giorniSaldo: 0, annue: 0, soppresseAnno: 4, soppresseUsateExtra: null, riposi7811Iniziali: 0,
 };
 
 export function leggiDatiFerie() {
@@ -124,7 +125,7 @@ export function htmlImpostazioniFerie() {
   const extraAnno = f.soppresseUsateExtra?.anno === anno ? f.soppresseUsateExtra.giorni : 0;
   return `
     <div class="card" id="sezione-ferie">
-      <p class="etichetta">Ferie e festività soppresse</p>
+      <p class="etichetta">Ferie, festività soppresse e riposi</p>
       <p class="testo-aiuto">
         Copia dalla busta paga le ferie che ti restano ("Ferie anno corrente" + "Ferie anno prec.")
         e la data della busta. L'app toglie da sola i giorni di ferie che segni nel calendario.
@@ -158,6 +159,12 @@ export function htmlImpostazioniFerie() {
         </div>
         <small class="testo-aiuto">Scadono ogni 31 dicembre. Metti 0 all'anno per non vederle. Segna nel secondo campo
           quelle che hai già preso quest'anno prima di segnarle nel calendario.</small>
+        <p class="etichetta spazio-sopra">Riposi non goduti (7811)</p>
+        <label class="campo">
+          <span>Riposi 7811 che hai già</span>
+          <input type="number" inputmode="numeric" step="1" min="0" name="riposi7811Iniziali" value="${f.riposi7811Iniziali || ''}" placeholder="0">
+          <small class="testo-aiuto">Copia il numero dalla busta di oggi. Da qui in poi l'app aggiunge da sola quelli dei cambi turno su RISE e toglie i giorni "Riposo 7811" che segni.</small>
+        </label>
         <p class="testo-aiuto" id="ferie-salvate"></p>
       </form>
     </div>`;
@@ -177,6 +184,7 @@ export function attivaImpostazioniFerie(contenitore) {
         anno: Number(oggiISO().slice(0, 4)),
         giorni: Number(modulo.elements.soppresseUsateExtra.value) || 0,
       },
+      riposi7811Iniziali: Number(modulo.elements.riposi7811Iniziali.value) || 0,
     });
     modulo.querySelector('#ferie-salvate').textContent = '✅ Salvato: il saldo è nella schermata Oggi.';
   });

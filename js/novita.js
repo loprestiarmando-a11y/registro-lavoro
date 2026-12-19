@@ -13,6 +13,12 @@ import { utenteCorrente } from './accesso.js';
 
 export const NOVITA = [
   {
+    versione: '2.13',
+    elenco: [
+      '🛌 Riposi non goduti (7811): in Impostazioni → Ferie, festività soppresse e riposi scrivi quanti ne hai già, così il conteggio in Oggi parte dal numero giusto.',
+    ],
+  },
+  {
     versione: '2.12',
     elenco: [
       '⏱️ Straordinario più semplice: non scegli più tra pagato e a recupero. Ogni ora va nel monte ore (lo vedi in Oggi): se esci prima segna "Recupero ore" nel calendario e le ore si scalano; quelle non usate entro 2 mesi vengono pagate in busta da sole.',

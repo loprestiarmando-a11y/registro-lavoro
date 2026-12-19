@@ -10,6 +10,7 @@
 import { leggiImpostazioni, leggiGiornate } from './storage.js';
 import { turnoDaSchema, infoGiorno } from './turni.js';
 import { oggiISO, aggiungiGiorni, formatoLungo } from './date.js';
+import { leggiDatiFerie } from './ferie.js';
 
 export const TURNI_LAVORATIVI = ['M', 'N', 'P', 'G'];
 // Ore di lavoro di una giornata (7 h 36)
@@ -69,12 +70,14 @@ export function calcolaRiposiNonGoduti() {
   const maturati = cambiSuRiposo('RISE').map(({ iso }) => iso);
   const giornate = leggiGiornate();
   const usati = Object.keys(giornate).filter((iso) => giornate[iso].tipo === 'riposo7811').sort();
+  const iniziali = Number(leggiDatiFerie().riposi7811Iniziali) || 0;   // quelli che avevi già
   const maturatiOggi = maturati.filter((iso) => iso <= oggi).length;
   return {
     maturati,
     usati,
+    iniziali,
     // Quelli ancora da usare (contando anche i giorni 7811 già programmati)
-    residui: maturatiOggi - usati.length,
+    residui: iniziali + maturatiOggi - usati.length,
     programmati: maturati.filter((iso) => iso > oggi).length,
   };
 }
@@ -82,14 +85,14 @@ export function calcolaRiposiNonGoduti() {
 /** Riquadro per la schermata Oggi (vuoto se non ne hai mai maturati) */
 export function htmlRiquadroRiposiNonGoduti() {
   const r = calcolaRiposiNonGoduti();
-  if (!r.maturati.length && !r.usati.length) return '';
+  if (!r.iniziali && !r.maturati.length && !r.usati.length) return '';
   const ultimo = r.maturati[r.maturati.length - 1];
   return `
     <div class="card">
       <p class="etichetta">🛌 Riposi non goduti (7811)</p>
       <p class="saldo-rng">${r.residui} da usare</p>
       ${r.programmati ? `<p class="testo-aiuto">+ ${r.programmati} da cambi turno già segnati nei prossimi giorni.</p>` : ''}
-      <p class="testo-aiuto">Non scadono mai. Maturati ${r.maturati.length}${ultimo ? ` (ultimo il ${formatoLungo(ultimo)})` : ''}, usati ${r.usati.length}.</p>
+      <p class="testo-aiuto">Non scadono mai.${r.iniziali ? ` Già tuoi ${r.iniziali},` : ''} Maturati con l'app ${r.maturati.length}${ultimo ? ` (ultimo il ${formatoLungo(ultimo)})` : ''}, usati ${r.usati.length}.</p>
       <p class="testo-aiuto piccolo">Nascono quando un RISE diventa M, N, P o G. Per usarne uno: Calendario → tocca il giorno → 🛌 Riposo 7811.</p>
     </div>`;
 }
