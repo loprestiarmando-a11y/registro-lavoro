@@ -362,6 +362,11 @@ function salvaPeriodo() {
   const tipo = modalita;   // 'ferie' oppure 'malattia'
   if (tipo === 'ferie') {
     const problema = controllaFerie(date);
+    if (problema?.senzaSaldo) {
+      avviso('Saldo ferie mancante',
+        'Per segnare le ferie inserisci prima le ferie che hai in Impostazioni → Monte ore, ferie, festività soppresse e riposi.');
+      return;
+    }
     if (problema) {
       avviso('Ferie insufficienti',
         `Con questo periodo superi le ferie che hai: nel ${problema.anno} ne avrai ${problema.disponibili.toLocaleString('it-IT')}, ne mancano ${problema.mancano.toLocaleString('it-IT')}. Riposi e festivi non contano.`);

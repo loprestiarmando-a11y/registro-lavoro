@@ -70,12 +70,14 @@ function contaComeFerie(iso, imp) {
  * Puoi segnare ferie in queste date? Controlla che, per ogni anno
  * toccato, le ferie segnate (comprese le nuove) non superino quelle
  * che avrai fino a quell'anno. Restituisce null se va bene, altrimenti
- * { mancano, disponibili, anno }. Senza saldo impostato non controlla.
+ * { mancano, disponibili, anno }, oppure { senzaSaldo: true } se manca il saldo.
  */
 export function controllaFerie(date) {
   const f = leggiDatiFerie();
   const imp = leggiImpostazioni();
-  if (!f.dataSaldo || !imp.squadra) return null;
+  if (!imp.squadra) return null;
+  // Senza saldo di partenza non so quante ferie hai: non le faccio segnare
+  if (!f.dataSaldo) return { senzaSaldo: true };
   const giornate = leggiGiornate();
   const tutte = new Set(Object.keys(giornate)
     .filter((iso) => giornate[iso].tipo === 'ferie' && iso > f.dataSaldo));
