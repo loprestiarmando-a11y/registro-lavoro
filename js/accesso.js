@@ -11,6 +11,16 @@ import { CODICI } from './codici.js';
 
 const CHIAVE_ACCESSO = 'registroLavoro.accesso';
 
+// ---- Codice legato a UN telefono (servizio Cloudflare, vedi server/) ----
+// Indirizzo del servizio: vuoto = controllo spento (l'app funziona come prima)
+const URL_CONTROLLO = '';
+// La chiave segreta di questo telefono: resta anche se esci, così rientri dallo stesso telefono
+const CHIAVE_TELEFONO = 'registroLavoro.chiaveTelefono';
+// Messaggio da mostrare sulla schermata del codice dopo un blocco
+const CHIAVE_MESSAGGIO = 'registroLavoro.messaggioAccesso';
+// Ogni quanto ricontrollo mentre l'app resta aperta
+const OGNI_QUANTO_CONTROLLO = 10 * 60 * 1000;
+
 // Dopo troppi tentativi sbagliati faccio aspettare un po'
 const MAX_TENTATIVI = 5;
 const ATTESA_SECONDI = 30;
@@ -30,6 +40,77 @@ async function impronta(testo) {
   const dati = new TextEncoder().encode(testo);
   const risultato = await crypto.subtle.digest('SHA-256', dati);
   return [...new Uint8Array(risultato)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Descrizione del telefono per la pagina di Armando (es. "iPhone · Safari · app installata") */
+function descriviTelefono() {
+  const ua = navigator.userAgent;
+  const sistema = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android'
+    : /Windows/.test(ua) ? 'PC Windows' : /Mac/.test(ua) ? 'Mac' : 'Dispositivo';
+  const browser = /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Edg\//.test(ua) ? 'Edge'
+    : /CriOS|Chrome/.test(ua) ? 'Chrome' : /FxiOS|Firefox/.test(ua) ? 'Firefox' : /Safari/.test(ua) ? 'Safari' : 'browser';
+  const installata = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone;
+  return `${sistema} · ${browser}${installata ? ' · app installata' : ''}`;
+}
+
+/** Chiede qualcosa al servizio; restituisce { stato, dati } oppure null se manca internet */
+async function chiamaServizio(percorso, corpo) {
+  try {
+    const r = await fetch(`${URL_CONTROLLO}${percorso}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corpo),
+    });
+    return { stato: r.status, dati: await r.json().catch(() => ({})) };
+  } catch {
+    return null;   // niente internet (o servizio irraggiungibile)
+  }
+}
+
+/** Dati salvati dell'accesso, o null */
+function accessoSalvato() {
+  try {
+    return JSON.parse(localStorage.getItem(CHIAVE_ACCESSO));
+  } catch {
+    return null;
+  }
+}
+
+/** Il codice non vale più su questo telefono: torno alla schermata del codice */
+function revocaAccesso(messaggio) {
+  localStorage.removeItem(CHIAVE_ACCESSO);
+  if (messaggio) sessionStorage.setItem(CHIAVE_MESSAGGIO, messaggio);
+  window.location.reload();
+}
+
+/**
+ * Controllo in sottofondo: il codice è ancora legato a QUESTO telefono?
+ * Senza internet non faccio niente (l'app continua a funzionare offline).
+ */
+let ultimoControllo = 0;
+async function controllaTelefono() {
+  if (!URL_CONTROLLO) return;
+  const salvato = accessoSalvato();
+  const chiave = localStorage.getItem(CHIAVE_TELEFONO);
+  if (!salvato || !chiave) return;
+  if (Date.now() - ultimoControllo < 30 * 1000) return;
+  ultimoControllo = Date.now();
+  const risposta = await chiamaServizio('/controlla', { hash: salvato.hash, chiave });
+  if (!risposta) return;
+  if (risposta.stato === 401 || risposta.stato === 403) {
+    revocaAccesso(risposta.dati.errore || 'Inserisci di nuovo il tuo codice personale.');
+  }
+}
+
+/** Avvia i controlli: ora, quando torna internet, quando riapri l'app e ogni 10 minuti */
+function avviaControlli() {
+  if (!URL_CONTROLLO) return;
+  controllaTelefono();
+  window.addEventListener('online', controllaTelefono);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') controllaTelefono();
+  });
+  setInterval(controllaTelefono, OGNI_QUANTO_CONTROLLO);
 }
 
 /** Il collega che ha fatto accesso su questo dispositivo, o null */
@@ -77,6 +158,12 @@ function mostraSchermataAccesso(quandoEntrato) {
   const campo = contenitore.querySelector('#campo-codice');
   const errore = contenitore.querySelector('#errore-accesso');
   campo.focus();
+  // Messaggio lasciato da un blocco (es. "codice usato su un altro telefono")
+  const messaggio = sessionStorage.getItem(CHIAVE_MESSAGGIO);
+  if (messaggio) {
+    errore.textContent = messaggio;
+    sessionStorage.removeItem(CHIAVE_MESSAGGIO);
+  }
 
   contenitore.querySelector('#modulo-accesso').addEventListener('submit', async (evento) => {
     evento.preventDefault();
@@ -114,13 +201,36 @@ function mostraSchermataAccesso(quandoEntrato) {
       return;
     }
 
-    // Codice giusto: ricordo il dispositivo (salvo l'impronta, mai il codice)
+    // Codice giusto: se il controllo è attivo, lo lego a questo telefono
+    if (URL_CONTROLLO) {
+      const pulsante = contenitore.querySelector('button[type="submit"]');
+      pulsante.disabled = true;
+      errore.textContent = '';
+      const risposta = await chiamaServizio('/attiva', {
+        codice,
+        chiave: localStorage.getItem(CHIAVE_TELEFONO) || '',
+        dispositivo: descriviTelefono(),
+      });
+      pulsante.disabled = false;
+      if (!risposta) {
+        errore.textContent = 'Per il primo accesso serve internet: riprova quando hai campo.';
+        return;
+      }
+      if (risposta.stato !== 200) {
+        errore.textContent = risposta.dati.errore || 'Accesso non riuscito, riprova.';
+        return;
+      }
+      localStorage.setItem(CHIAVE_TELEFONO, risposta.dati.chiave);
+    }
+
+    // Ricordo il dispositivo (salvo l'impronta, mai il codice)
     localStorage.setItem(CHIAVE_ACCESSO, JSON.stringify({
       hash,
       nome: collega.nome,
       quando: new Date().toISOString(),
     }));
     sblocca();
+    avviaControlli();
     quandoEntrato();
   });
 }
@@ -132,8 +242,16 @@ function mostraSchermataAccesso(quandoEntrato) {
  */
 export function assicuraAccesso() {
   return new Promise((risolvi) => {
-    if (utenteCorrente()) {
+    // Con il controllo attivo serve anche la chiave del telefono:
+    // chi era già entrato prima deve riscrivere il codice una volta
+    const manca = URL_CONTROLLO && utenteCorrente() && !localStorage.getItem(CHIAVE_TELEFONO);
+    if (manca) {
+      sessionStorage.setItem(CHIAVE_MESSAGGIO,
+        'Per sicurezza ora il codice vale su un solo telefono: scrivilo di nuovo (solo questa volta, serve internet).');
+    }
+    if (utenteCorrente() && !manca) {
       sblocca();
+      avviaControlli();
       risolvi();
     } else {
       mostraSchermataAccesso(risolvi);
