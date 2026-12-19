@@ -12,6 +12,7 @@ import { infoGiorno } from './turni.js';
 import { aISO, NOMI_MESI, maiuscola } from './date.js';
 import { recuperiUsatiNelMese } from './recuperi.js';
 import { formatoOre } from './interventi.js';
+import { straordinariDaCambi } from './cambiriposo.js';
 
 // ---- Mese mostrato (parte dal mese corrente) ----
 const adesso = new Date();
@@ -48,7 +49,11 @@ export function calcolaRiepilogo(annoScelto, meseScelto) {
   const dateFormazione = interventi.filter((i) => i.tipo === 'formazione').map((i) => i.data);
   const chiamate = interventi.filter((i) => i.reperibilita);
   const chiamateDisp = interventi.filter((i) => i.disponibilita);
-  const conStraordinario = interventi.filter((i) => i.straordinario && i.minutiStraordinario);
+  // Straordinari degli interventi + giornate intere da cambio turno su RGLS
+  const daCambi = straordinariDaCambi()
+    .map((s) => ({ ...s, data: s.giorno }))
+    .filter((s) => s.data.startsWith(prefisso));
+  const conStraordinario = [...interventi, ...daCambi].filter((i) => i.straordinario && i.minutiStraordinario);
   const minutiRecupero = conStraordinario.filter((i) => i.straordinarioRecupero)
     .reduce((tot, i) => tot + i.minutiStraordinario, 0);
 

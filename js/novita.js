@@ -13,6 +13,13 @@ import { utenteCorrente } from './accesso.js';
 
 export const NOVITA = [
   {
+    versione: '2.11',
+    elenco: [
+      '⏱️ Cambio turno su un RGLS: se lo trasformi in M, N, P o G, le 7 h 36 della giornata contano da sole come straordinario (scegli se pagato o a recupero).',
+      '🛌 Cambio turno su un RISE: se lo trasformi in M, N, P o G maturi un riposo non goduto (7811), che non scade mai. Li vedi in Oggi; per usarne uno: Calendario → tocca il giorno → "Riposo 7811".',
+    ],
+  },
+  {
     versione: '2.08',
     elenco: [
       '⏱️ Straordinario: in fondo al modulo "Nuovo intervento" c’è la spunta Straordinario. Attivala, scrivi ora di inizio e fine e l’app calcola da sola le ore fatte (anche se finisci dopo mezzanotte).',

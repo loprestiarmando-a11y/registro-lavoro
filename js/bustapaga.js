@@ -25,6 +25,7 @@ import { infoGiorno } from './turni.js';
 import { aggiungiGiorni, giornoSettimana } from './date.js';
 import { nomeFestivita } from './festivita.js';
 import { oreScaduteTra } from './saldoore.js';
+import { straordinariDaCambi } from './cambiriposo.js';
 
 // =========================================================
 // TABELLE DEL CCNL
@@ -398,19 +399,30 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
     }
 
     if (i.straordinario && i.straordinarioInizio && i.straordinarioFine) {
-      const { fasce, notturni } = fasceStraordinario(i.data, i.straordinarioInizio, i.straordinarioFine);
-      const orario = pagaOraria(b, i.data);
-      const dove = i.straordinarioRecupero ? 'recupero' : 'pagato';
-      for (const [fascia, minuti] of Object.entries(fasce)) {
-        str[dove][fascia] += minuti;
-        const ore = minuti / 60;
-        if (dove === 'pagato') str.euroPagato += ore * orario * (1 + MAGGIORAZIONI[fascia]);
-        // A recupero: le ore tornano come riposo, ma si paga la differenza
-        // tra la maggiorazione della fascia e quella feriale diurna (art. 79 p.5.3)
-        else str.euroRecupero += ore * orario * (MAGGIORAZIONI[fascia] - MAGGIORAZIONI.ferialeDiurno);
-      }
-      minutiNotte += notturni;
+      minutiNotte += contaStraordinario(i);
     }
+  }
+
+  // Giornate intere di straordinario: cambio turno su un RGLS.
+  // Le ore notturne del turno N sono già contate con i turni, quindi non le riaggiungo.
+  for (const s of straordinariDaCambi()) {
+    if (s.giorno >= periodo.da && s.giorno <= periodo.a) contaStraordinario(s);
+  }
+
+  /** Aggiunge uno straordinario ai totali; restituisce i minuti notturni */
+  function contaStraordinario(i) {
+    const { fasce, notturni } = fasceStraordinario(i.data, i.straordinarioInizio, i.straordinarioFine);
+    const orario = pagaOraria(b, i.data);
+    const dove = i.straordinarioRecupero ? 'recupero' : 'pagato';
+    for (const [fascia, minuti] of Object.entries(fasce)) {
+      str[dove][fascia] += minuti;
+      const ore = minuti / 60;
+      if (dove === 'pagato') str.euroPagato += ore * orario * (1 + MAGGIORAZIONI[fascia]);
+      // A recupero: le ore tornano come riposo, ma si paga la differenza
+      // tra la maggiorazione della fascia e quella feriale diurna (art. 79 p.5.3)
+      else str.euroRecupero += ore * orario * (MAGGIORAZIONI[fascia] - MAGGIORAZIONI.ferialeDiurno);
+    }
+    return notturni;
   }
 
   // Straordinari

@@ -2081,3 +2081,5 @@ body.bloccato {
   background-size: 6px 6px;
   background-repeat: no-repeat;
 }
+.turno-rng { --colore-turno: #fb923c; --testo-turno: #3b1d06; }
+.saldo-rng { font-size: 1.8rem; font-weight: 800; color: #fb923c; margin: 4px 0; }

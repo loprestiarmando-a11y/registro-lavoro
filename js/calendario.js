@@ -13,6 +13,7 @@ import {
 import { recuperoDisponibile } from './recuperi.js';
 import { calcolaSaldoOre, testoOre, MINUTI_GIORNO_RECUPERO } from './saldoore.js';
 import { calcolaSoppresse } from './ferie.js';
+import { TURNI_LAVORATIVI, calcolaRiposiNonGoduti } from './cambiriposo.js';
 
 // Durata dei turni (per proporre le ore di un giorno di recupero)
 const MINUTI_TURNO_PREVISTO = { M: 456, P: 456, N: 456, G: 516 };
@@ -139,9 +140,23 @@ function htmlModifica(info) {
         ${TIPI_TURNO[codice].sigla}
       </button>
     `).join('');
+    // Lavoro in un giorno di riposo: spiego cosa succede
+    let notaRiposo = '';
+    if (info.previsto === 'RGLS') {
+      const recupero = Boolean(leggiGiornate()[giornoSelezionato]?.straordinarioRecupero);
+      notaRiposo = `
+        <p class="testo-aiuto">Da tabella è RGLS: se lavori (M, N, P o G) tutta la giornata, 7 h 36, conta come straordinario.</p>
+        <div class="scelta-tipo-griglia scelta-recupero">
+          <label class="scelta-tipo"><input type="radio" name="recuperoCambio" value="no" ${recupero ? '' : 'checked'}><span>💶 Pagato</span></label>
+          <label class="scelta-tipo"><input type="radio" name="recuperoCambio" value="si" ${recupero ? 'checked' : ''}><span>🔄 A recupero</span></label>
+        </div>`;
+    } else if (info.previsto === 'RISE') {
+      notaRiposo = '<p class="testo-aiuto">Da tabella è RISE: se lavori (M, N, P o G) maturi un riposo non goduto (7811), che non scade mai.</p>';
+    }
     return `
       <div class="pannello-modifica">
         <p class="etichetta">Che turno fai?</p>
+        ${notaRiposo}
         <div class="griglia-scelta-turno">${scelte}</div>
         <button type="button" class="pulsante-secondario largo" data-azione="annulla">Annulla</button>
       </div>
@@ -158,6 +173,7 @@ function htmlModifica(info) {
         <button type="button" class="azione" data-azione="recuperoOre">⏱️<span>Recupero ore</span></button>
         <button type="button" class="azione" data-azione="cambio">🔄<span>Cambio turno</span></button>
         <button type="button" class="azione" data-azione="recupero">♻️<span>Recupero 7814</span></button>
+        <button type="button" class="azione" data-azione="riposo7811">🛌<span>Riposo 7811</span></button>
         <button type="button" class="azione" data-azione="malattia">🤒<span>Malattia</span></button>
       </div>
       ${info.modifica ? `
@@ -176,6 +192,14 @@ function htmlDettaglio(imp, giornate) {
   if (info.festa) note += `<p class="nota nota-festa">🎉 Festività: ${info.festa}</p>`;
   if (info.modifica) {
     note += `<p class="nota nota-modifica">Modificato · da tabella era ${TIPI_TURNO[info.previsto].sigla}</p>`;
+  }
+  if (info.modifica === 'cambio' && TURNI_LAVORATIVI.includes(info.codice)) {
+    if (info.previsto === 'RGLS') {
+      const recupero = giornate[info.data]?.straordinarioRecupero;
+      note += `<p class="nota nota-modifica">⏱️ Lavori su un RGLS: 7 h 36 di straordinario ${recupero ? 'a recupero' : 'pagato'}</p>`;
+    } else if (info.previsto === 'RISE') {
+      note += '<p class="nota nota-modifica">🛌 Lavori su un RISE: maturi un riposo non goduto (7811)</p>';
+    }
   }
   if (info.uscitaAnticipata) note += '<p class="nota">Uscita anticipata: il giorno dopo c\'è la N</p>';
   if (info.iniziaGiornoPrima) note += '<p class="nota">Inizia alle 22:00 del giorno prima</p>';
@@ -303,6 +327,21 @@ async function segnaFestSoppressa() {
   salvaGiornate([giornoSelezionato], { tipo: 'festSoppressa' });
 }
 
+/** Segna il giorno come riposo non goduto 7811 (avvisa se non ne hai) */
+async function segnaRiposo7811() {
+  if (calcolaRiposiNonGoduti().residui <= 0) {
+    const ok = await chiediConferma(
+      'Nessun riposo 7811 da usare',
+      'Non risultano riposi non goduti: nascono quando un RISE diventa M, N, P o G con un cambio turno. Segnarlo lo stesso?',
+      'Segna',
+      false,
+    );
+    if (!ok) return;
+  }
+  modalita = null;
+  salvaGiornate([giornoSelezionato], { tipo: 'riposo7811' });
+}
+
 /** Gli interventi del giorno selezionato + pulsante per aggiungerne uno */
 function htmlInterventiGiorno() {
   const lista = interventiDelGiorno(giornoSelezionato);
@@ -350,6 +389,8 @@ function attivaPannelloModifica(contenitore) {
 
       if (azione === 'recupero') {
         segnaRecupero();
+      } else if (azione === 'riposo7811') {
+        segnaRiposo7811();
       } else if (azione === 'festSoppressa') {
         segnaFestSoppressa();
       } else if (azione === 'salva-recupero-ore') {
@@ -381,7 +422,12 @@ function attivaPannelloModifica(contenitore) {
       // Se scegli proprio il turno della tabella non serve salvare un cambio
       // (ma nei festivi sì: altrimenti tornerebbe FEST)
       if (turno === info.previsto && !info.festa) salvaGiornate([giornoSelezionato], null);
-      else salvaGiornate([giornoSelezionato], { tipo: 'cambio', turno });
+      else {
+        const dati = { tipo: 'cambio', turno };
+        const scelta = contenitore.querySelector('input[name="recuperoCambio"]:checked');
+        if (scelta && TURNI_LAVORATIVI.includes(turno)) dati.straordinarioRecupero = scelta.value === 'si';
+        salvaGiornate([giornoSelezionato], dati);
+      }
     });
   });
 }
@@ -427,6 +473,7 @@ export function disegnaCalendario() {
       <span><i class="chip-turno chip-mini turno-rec"></i>Recupero 7814</span>
       <span><i class="chip-turno chip-mini turno-ro"></i>Recupero ore</span>
       <span><i class="chip-turno chip-mini turno-fs"></i>Festività soppressa</span>
+      <span><i class="chip-turno chip-mini turno-rng"></i>Riposo 7811</span>
       <span><i class="chip-mini segno-reperibile"></i>Reperibile (non P)</span>
       <span><i class="chip-mini segno-modificato"></i>Modificato</span>
     </div>

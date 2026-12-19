@@ -9,6 +9,7 @@
 
 import { leggiInterventi, leggiGiornate } from './storage.js';
 import { oggiISO, aISO, formatoLungo } from './date.js';
+import { straordinariDaCambi } from './cambiriposo.js';
 
 export const MESI_SCADENZA_RECUPERO = 2;
 // Ore di un giorno di recupero se non indicate (7 h 36)
@@ -32,7 +33,7 @@ function dopoMesi(iso, mesi) {
  *  - prossimaScadenza: il primo accumulo che scadrà
  */
 export function calcolaSaldoOre() {
-  const accumuli = leggiInterventi()
+  const accumuli = [...leggiInterventi(), ...straordinariDaCambi()]
     .filter((i) => i.straordinario && i.straordinarioRecupero && i.minutiStraordinario)
     .map((i) => ({
       data: i.data,

@@ -14,6 +14,7 @@ import { protezioneHtml } from './utili.js';
 import { htmlRiquadroRecuperi } from './recuperi.js';
 import { htmlRiquadroSaldoOre } from './saldoore.js';
 import { htmlRiquadroFerie } from './ferie.js';
+import { htmlRiquadroRiposiNonGoduti } from './cambiriposo.js';
 
 // Saldo ferie cambiato nelle Impostazioni → aggiorno la schermata Oggi
 window.addEventListener('ferie-aggiornate', () => disegnaHome());
@@ -142,6 +143,7 @@ export function disegnaHome() {
   document.getElementById('saldi-oggi').innerHTML = `
     ${htmlRiquadroSaldoOre()}
     ${htmlRiquadroRecuperi()}
+    ${htmlRiquadroRiposiNonGoduti()}
     ${htmlRiquadroFerie()}
   `;
 }

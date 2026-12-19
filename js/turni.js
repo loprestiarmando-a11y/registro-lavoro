@@ -40,6 +40,8 @@ export const TIPI_TURNO = {
   // Giorno libero che "consuma" ore di straordinario messe a recupero
   RECUPERO_ORE: { sigla: 'RO', nome: 'Recupero ore', classe: 'turno-ro', assenza: true },
   FEST_SOPPRESSA: { sigla: 'FS', nome: 'Festività soppressa', classe: 'turno-fs', assenza: true },
+  // Giorno libero che usa un riposo non goduto (7811)
+  RIPOSO_7811: { sigla: '7811', nome: 'Riposo non goduto', classe: 'turno-rng', assenza: true },
 };
 
 // I turni che puoi scegliere con "Cambio turno"
@@ -112,6 +114,7 @@ export function turnoEffettivo(iso, imp, giornate = {}) {
     if (speciale.tipo === 'recupero') return 'RECUPERO';
     if (speciale.tipo === 'recuperoOre') return 'RECUPERO_ORE';
     if (speciale.tipo === 'festSoppressa') return 'FEST_SOPPRESSA';
+    if (speciale.tipo === 'riposo7811') return 'RIPOSO_7811';
     if (speciale.tipo === 'cambio')   return speciale.turno;
   }
   if (nomeFestivita(iso)) return 'FEST';
@@ -196,5 +199,6 @@ export function testoOrario(info) {
   if (info.codice === 'RECUPERO') return 'Riposo recuperato (7814)';
   if (info.codice === 'RECUPERO_ORE') return 'Recupero ore di straordinario';
   if (info.codice === 'FEST_SOPPRESSA') return 'Permesso per festività soppressa';
+  if (info.codice === 'RIPOSO_7811') return 'Riposo non goduto recuperato (7811)';
   return `${info.inizio} – ${info.fine}`;
 }
