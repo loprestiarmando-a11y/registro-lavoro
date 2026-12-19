@@ -13,7 +13,7 @@ import { serveBackup, giorniDallUltimoBackup } from './backup.js';
 import { protezioneHtml } from './utili.js';
 import { htmlRiquadroRecuperi } from './recuperi.js';
 import { htmlRiquadroSaldoOre } from './saldoore.js';
-import { htmlRiquadroFerie } from './ferie.js';
+import { htmlRiquadroFerie, htmlRiquadroSoppresse } from './ferie.js';
 import { htmlRiquadroRiposiNonGoduti } from './cambiriposo.js';
 
 // Saldo ferie cambiato nelle Impostazioni → aggiorno la schermata Oggi
@@ -138,12 +138,13 @@ export function disegnaHome() {
 
   `;
 
-  // Sotto il pulsante "Nuovo intervento": prima il monte ore,
-  // poi i recuperi festività, infine ferie e festività soppresse
+  // Sotto il pulsante "Nuovo intervento": monte ore, recuperi festività,
+  // festività soppresse, ferie e riposi non goduti
   document.getElementById('saldi-oggi').innerHTML = `
     ${htmlRiquadroSaldoOre()}
     ${htmlRiquadroRecuperi()}
-    ${htmlRiquadroRiposiNonGoduti()}
+    ${htmlRiquadroSoppresse()}
     ${htmlRiquadroFerie()}
+    ${htmlRiquadroRiposiNonGoduti()}
   `;
 }

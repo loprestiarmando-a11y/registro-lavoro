@@ -15,8 +15,9 @@ import { oggiISO, formatoLungo } from './date.js';
 // soppresseAnno: permessi per festività soppresse all'anno (di legge sono 4)
 // soppresseUsateExtra: { anno, giorni } già usati quell'anno ma non segnati nel calendario
 // riposi7811Iniziali: riposi non goduti (7811) che avevi già prima di usare l'app
+// monteOreIniziale: minuti di straordinario già nel monte ore; monteOreData: da quando contano i 2 mesi
 export const FERIE_PREDEFINITE = {
-  dataSaldo: '', giorniSaldo: 0, annue: 0, soppresseAnno: 4, soppresseUsateExtra: null, riposi7811Iniziali: 0,
+  dataSaldo: '', giorniSaldo: 0, annue: 0, soppresseAnno: 4, soppresseUsateExtra: null, riposi7811Iniziali: 0, monteOreIniziale: 0, monteOreData: '',
 };
 
 export function leggiDatiFerie() {
@@ -60,6 +61,36 @@ export function calcolaFerie() {
   return { residue, programmate, dopoProgrammate: residue - programmate, usate, maturate, dati: f };
 }
 
+/** Conta come giorno di ferie solo se quel giorno avresti lavorato */
+function contaComeFerie(iso, imp) {
+  return !TIPI_TURNO[turnoDaSchema(iso, imp)].riposo && !nomeFestivita(iso);
+}
+
+/**
+ * Puoi segnare ferie in queste date? Controlla che, per ogni anno
+ * toccato, le ferie segnate (comprese le nuove) non superino quelle
+ * che avrai fino a quell'anno. Restituisce null se va bene, altrimenti
+ * { mancano, disponibili, anno }. Senza saldo impostato non controlla.
+ */
+export function controllaFerie(date) {
+  const f = leggiDatiFerie();
+  const imp = leggiImpostazioni();
+  if (!f.dataSaldo || !imp.squadra) return null;
+  const giornate = leggiGiornate();
+  const tutte = new Set(Object.keys(giornate)
+    .filter((iso) => giornate[iso].tipo === 'ferie' && iso > f.dataSaldo));
+  for (const iso of date) if (iso > f.dataSaldo) tutte.add(iso);
+  const valide = [...tutte].filter((iso) => contaComeFerie(iso, imp)).sort();
+  const anni = [...new Set(date.map((iso) => Number(iso.slice(0, 4))))].sort();
+  for (const anno of anni) {
+    const disponibili = Number(f.giorniSaldo)
+      + Math.max(0, anno - Number(f.dataSaldo.slice(0, 4))) * (Number(f.annue) || 0);
+    const usateFinoA = valide.filter((iso) => Number(iso.slice(0, 4)) <= anno).length;
+    if (usateFinoA > disponibili) return { mancano: usateFinoA - disponibili, disponibili, anno };
+  }
+  return null;
+}
+
 /**
  * Festività soppresse dell'anno: N all'anno, scadono il 31 dicembre.
  * Restituisce null se le hai disattivate (0 all'anno).
@@ -84,7 +115,7 @@ export function calcolaSoppresse(anno = Number(oggiISO().slice(0, 4))) {
 }
 
 /** Riquadro festività soppresse per la schermata Oggi */
-function htmlRiquadroSoppresse() {
+export function htmlRiquadroSoppresse() {
   const s = calcolaSoppresse();
   if (!s) return '';
   const giorniAllaScadenza = Math.round((new Date(s.scadenza) - new Date(oggiISO())) / 86400000);
@@ -101,12 +132,8 @@ function htmlRiquadroSoppresse() {
     </div>`;
 }
 
-/** Riquadri per la schermata Oggi: ferie e poi festività soppresse */
+/** Riquadro ferie residue per la schermata Oggi */
 export function htmlRiquadroFerie() {
-  return htmlRiquadroSaldoFerie() + htmlRiquadroSoppresse();
-}
-
-function htmlRiquadroSaldoFerie() {
   const r = calcolaFerie();
   if (!r) return '';
   return `
@@ -125,12 +152,30 @@ export function htmlImpostazioniFerie() {
   const extraAnno = f.soppresseUsateExtra?.anno === anno ? f.soppresseUsateExtra.giorni : 0;
   return `
     <div class="card" id="sezione-ferie">
-      <p class="etichetta">Ferie, festività soppresse e riposi</p>
+      <p class="etichetta">Monte ore, ferie, festività soppresse e riposi</p>
       <p class="testo-aiuto">
-        Copia dalla busta paga le ferie che ti restano ("Ferie anno corrente" + "Ferie anno prec.")
-        e la data della busta. L'app toglie da sola i giorni di ferie che segni nel calendario.
+        Scrivi da dove parti: l'app poi aggiorna tutto da sola con quello che segni.
       </p>
       <form id="modulo-ferie" class="modulo">
+        <p class="etichetta spazio-sopra">Monte ore straordinario</p>
+        <div class="riga-due">
+          <label class="campo">
+            <span>Ore già nel monte ore</span>
+            <input type="number" inputmode="numeric" step="1" min="0" name="monteOreOre" value="${f.monteOreIniziale ? Math.floor(f.monteOreIniziale / 60) : ''}" placeholder="0">
+          </label>
+          <label class="campo">
+            <span>e minuti</span>
+            <input type="number" inputmode="numeric" step="1" min="0" max="59" name="monteOreMinuti" value="${f.monteOreIniziale % 60 || ''}" placeholder="0">
+          </label>
+        </div>
+        <label class="campo">
+          <span>Fatte il (da qui contano i 2 mesi)</span>
+          <input type="date" name="monteOreData" value="${f.monteOreData || ''}">
+          <small class="testo-aiuto">Se non le recuperi entro 2 mesi da questa data, vengono pagate.</small>
+        </label>
+        <p class="etichetta spazio-sopra">Ferie</p>
+        <p class="testo-aiuto">Copia dalla busta paga le ferie che ti restano ("Ferie anno corrente" + "Ferie anno prec.")
+        e la data della busta. L'app toglie da sola i giorni di ferie che segni nel calendario.</p>
         <div class="riga-due">
           <label class="campo">
             <span>Saldo al</span>
@@ -185,6 +230,8 @@ export function attivaImpostazioniFerie(contenitore) {
         giorni: Number(modulo.elements.soppresseUsateExtra.value) || 0,
       },
       riposi7811Iniziali: Number(modulo.elements.riposi7811Iniziali.value) || 0,
+      monteOreIniziale: (Number(modulo.elements.monteOreOre.value) || 0) * 60 + (Number(modulo.elements.monteOreMinuti.value) || 0),
+      monteOreData: modulo.elements.monteOreData.value,
     });
     modulo.querySelector('#ferie-salvate').textContent = '✅ Salvato: il saldo è nella schermata Oggi.';
   });

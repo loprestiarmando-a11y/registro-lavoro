@@ -65,7 +65,11 @@ export function straordinariDaCambi() {
 }
 
 /** Riposi non goduti (7811): maturati con i cambi da RISE, usati con i giorni "7811" */
-export function calcolaRiposiNonGoduti() {
+/**
+ * Riposi non goduti. Con alGiorno: quanti ne puoi ancora usare in quel giorno
+ * (contando quelli maturati prima di quella data e tutti quelli già segnati).
+ */
+export function calcolaRiposiNonGoduti(alGiorno = null) {
   const oggi = oggiISO();
   const maturati = cambiSuRiposo('RISE').map(({ iso }) => iso);
   const giornate = leggiGiornate();
@@ -77,7 +81,7 @@ export function calcolaRiposiNonGoduti() {
     usati,
     iniziali,
     // Quelli ancora da usare (contando anche i giorni 7811 già programmati)
-    residui: iniziali + maturatiOggi - usati.length,
+    residui: iniziali + (alGiorno ? maturati.filter((iso) => iso < alGiorno).length : maturatiOggi) - usati.length,
     programmati: maturati.filter((iso) => iso > oggi).length,
   };
 }

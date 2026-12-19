@@ -73,5 +73,6 @@ export async function versioneOffline() {
   if (!('caches' in window)) return null;
   const nomi = await caches.keys();
   const nostra = nomi.find((n) => n.startsWith('registro-lavoro-'));
-  return nostra ? nostra.replace('registro-lavoro-', '') : null;
+  // "v2.13-r1" → "v2.13": la revisione non si mostra
+  return nostra ? nostra.replace('registro-lavoro-', '').replace(/-r\d+$/, '') : null;
 }

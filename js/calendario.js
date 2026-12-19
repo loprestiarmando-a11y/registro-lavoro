@@ -11,15 +11,15 @@ import {
   leggiImpostazioni, leggiGiornate, salvaGiornate, leggiInterventi, salvaCambioReperibilita,
 } from './storage.js';
 import { recuperoDisponibile } from './recuperi.js';
-import { calcolaSaldoOre, testoOre, MINUTI_GIORNO_RECUPERO } from './saldoore.js';
-import { calcolaSoppresse } from './ferie.js';
+import { calcolaSaldoOre, testoOre, MINUTI_GIORNO_RECUPERO, minutiMancantiPerRecupero } from './saldoore.js';
+import { calcolaSoppresse, controllaFerie } from './ferie.js';
 import { TURNI_LAVORATIVI, calcolaRiposiNonGoduti } from './cambiriposo.js';
 
 // Durata dei turni (per proporre le ore di un giorno di recupero)
 const MINUTI_TURNO_PREVISTO = { M: 456, P: 456, N: 456, G: 516 };
 import { protezioneHtml } from './utili.js';
 import { apriModulo, interventiDelGiorno, htmlCardIntervento, attivaCardInterventi } from './interventi.js';
-import { avviso, chiediConferma } from './dialogo.js';
+import { avviso } from './dialogo.js';
 import { infoGiorno, testoOrario, TIPI_TURNO, TURNI_SCEGLIBILI } from './turni.js';
 import {
   oggiISO, aISO, giornoSettimana, formatoLungo, maiuscola,
@@ -289,47 +289,39 @@ function attivaReperibilita(contenitore, info) {
   });
 }
 
-/** Segna il giorno come recupero 7814 (avvisa se non c'è un recupero disponibile) */
-async function segnaRecupero() {
-  if (!recuperoDisponibile(giornoSelezionato)) {
-    const ok = await chiediConferma(
-      'Nessun recupero disponibile',
-      'Per questo giorno non risulta un recupero 7814 maturato e non scaduto. Segnarlo lo stesso?',
-      'Segna',
-      false,
-    );
-    if (!ok) return;
+/** Il giorno è già segnato con questo tipo? (allora lo sto solo risalvando) */
+const giaSegnato = (tipo) => leggiGiornate()[giornoSelezionato]?.tipo === tipo;
+
+/** Segna il giorno come recupero 7814 (solo se ce n'è uno maturato e non scaduto) */
+function segnaRecupero() {
+  if (!giaSegnato('recupero') && !recuperoDisponibile(giornoSelezionato)) {
+    avviso('Nessun recupero 7814 disponibile',
+      'Per questo giorno non c\'è un recupero 7814 maturato e non scaduto: non puoi segnarlo.');
+    return;
   }
   modalita = null;
   salvaGiornate([giornoSelezionato], { tipo: 'recupero' });
 }
 
-/** Segna il giorno come festività soppressa (avvisa se quell'anno sono finite) */
-async function segnaFestSoppressa() {
-  const s = calcolaSoppresse(Number(giornoSelezionato.slice(0, 4)));
-  if (!s || s.residue <= 0) {
-    const ok = await chiediConferma(
-      'Festività soppresse finite',
-      `Per il ${giornoSelezionato.slice(0, 4)} non risultano festività soppresse da usare. Segnarla lo stesso?`,
-      'Segna',
-      false,
-    );
-    if (!ok) return;
+/** Segna il giorno come festività soppressa (solo se quell'anno ne restano) */
+function segnaFestSoppressa() {
+  const anno = Number(giornoSelezionato.slice(0, 4));
+  const s = calcolaSoppresse(anno);
+  if (!giaSegnato('festSoppressa') && (!s || s.residue <= 0)) {
+    avviso('Festività soppresse finite',
+      `Per il ${anno} non hai più festività soppresse da usare${s ? ` (${s.totali} all'anno, già usate o segnate tutte)` : ''}.`);
+    return;
   }
   modalita = null;
   salvaGiornate([giornoSelezionato], { tipo: 'festSoppressa' });
 }
 
-/** Segna il giorno come riposo non goduto 7811 (avvisa se non ne hai) */
-async function segnaRiposo7811() {
-  if (calcolaRiposiNonGoduti().residui <= 0) {
-    const ok = await chiediConferma(
-      'Nessun riposo 7811 da usare',
-      'Non risultano riposi non goduti: nascono quando un RISE diventa M, N, P o G con un cambio turno. Segnarlo lo stesso?',
-      'Segna',
-      false,
-    );
-    if (!ok) return;
+/** Segna il giorno come riposo non goduto 7811 (solo se ne hai) */
+function segnaRiposo7811() {
+  if (!giaSegnato('riposo7811') && calcolaRiposiNonGoduti(giornoSelezionato).residui <= 0) {
+    avviso('Nessun riposo 7811 da usare',
+      'Non hai riposi non goduti da usare. Nascono quando un RISE diventa M, N, P o G con un cambio turno; quelli che avevi già li scrivi in Impostazioni.');
+    return;
   }
   modalita = null;
   salvaGiornate([giornoSelezionato], { tipo: 'riposo7811' });
@@ -368,6 +360,14 @@ function salvaPeriodo() {
   for (let i = 0; i <= giorni; i++) date.push(aggiungiGiorni(giornoSelezionato, i));
 
   const tipo = modalita;   // 'ferie' oppure 'malattia'
+  if (tipo === 'ferie') {
+    const problema = controllaFerie(date);
+    if (problema) {
+      avviso('Ferie insufficienti',
+        `Con questo periodo superi le ferie che hai: nel ${problema.anno} ne avrai ${problema.disponibili.toLocaleString('it-IT')}, ne mancano ${problema.mancano.toLocaleString('it-IT')}. Riposi e festivi non contano.`);
+      return;
+    }
+  }
   modalita = null;
   salvaGiornate(date, { tipo });
 }
@@ -390,6 +390,12 @@ function attivaPannelloModifica(contenitore) {
         const [h, m] = (contenitore.querySelector('#campo-ore-recupero').value || '0:0').split(':').map(Number);
         const minuti = h * 60 + m;
         if (!minuti) { avviso('Ore mancanti', 'Scrivi quante ore recuperi.'); return; }
+        const mancano = minutiMancantiPerRecupero(giornoSelezionato, minuti);
+        if (mancano > 0) {
+          avviso('Monte ore insufficiente',
+            `Per recuperare ${testoOre(minuti)} quel giorno mancano ${testoOre(mancano)} nel monte ore (contano solo le ore fatte prima e non ancora scadute).`);
+          return;
+        }
         modalita = null;
         salvaGiornate([giornoSelezionato], { tipo: 'recuperoOre', minuti });
       } else if (azione === 'ferie' || azione === 'malattia' || azione === 'cambio' || azione === 'recuperoOre') {

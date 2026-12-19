@@ -10,6 +10,7 @@
 import { leggiInterventi, leggiGiornate } from './storage.js';
 import { oggiISO, aISO, formatoLungo } from './date.js';
 import { straordinariDaCambi } from './cambiriposo.js';
+import { leggiDatiFerie } from './ferie.js';
 
 export const MESI_SCADENZA_RECUPERO = 2;
 // Ore di un giorno di recupero se non indicate (7 h 36)
@@ -32,7 +33,7 @@ function dopoMesi(iso, mesi) {
  *  - saldoMinuti: ore ancora da recuperare oggi
  *  - prossimaScadenza: il primo accumulo che scadrà
  */
-export function calcolaSaldoOre() {
+export function calcolaSaldoOre(prova = null) {
   const accumuli = [...leggiInterventi(), ...straordinariDaCambi()]
     .filter((i) => i.straordinario && i.minutiStraordinario)
     .map((i) => ({
@@ -43,11 +44,21 @@ export function calcolaSaldoOre() {
     }))
     .sort((a, b) => a.data.localeCompare(b.data));
 
-  const giornate = leggiGiornate();
+  // Ore che avevi già prima di usare l'app (Impostazioni)
+  const f = leggiDatiFerie();
+  if (Number(f.monteOreIniziale) > 0) {
+    const data = f.monteOreData || oggiISO();
+    accumuli.push({ data, minuti: Number(f.monteOreIniziale), usati: 0, scadenza: dopoMesi(data, MESI_SCADENZA_RECUPERO), iniziale: true });
+    accumuli.sort((a, b) => a.data.localeCompare(b.data));
+  }
+
+  // prova = { giorno, minuti }: come sarebbe se in quel giorno recuperassi quei minuti
+  const giornate = { ...leggiGiornate() };
+  if (prova) giornate[prova.giorno] = { tipo: 'recuperoOre', minuti: prova.minuti };
   const usi = Object.keys(giornate)
     .filter((iso) => giornate[iso].tipo === 'recuperoOre')
     .sort()
-    .map((iso) => ({ data: iso, minuti: giornate[iso].minuti || MINUTI_GIORNO_RECUPERO, scoperti: 0 }));
+    .map((iso) => ({ data: iso, minuti: giornate[iso].minuti ?? MINUTI_GIORNO_RECUPERO, scoperti: 0 }));
 
   // Ogni recupero usa le ore più vecchie già fatte e non ancora scadute
   for (const uso of usi) {
@@ -72,6 +83,21 @@ export function calcolaSaldoOre() {
   const prossimaScadenza = accumuli.find((a) => a.residuo > 0 && a.scadenza > oggi) || null;
 
   return { accumuli, usi, saldoMinuti, prossimaScadenza };
+}
+
+/**
+ * Ci sono abbastanza ore per recuperare quei minuti in quel giorno,
+ * senza lasciare scoperti gli altri recuperi già segnati?
+ * Restituisce i minuti che mancano (0 = va bene).
+ */
+export function minutiMancantiPerRecupero(giorno, minuti) {
+  const scoperti = (s) => s.usi.reduce((t, u) => t + u.scoperti, 0);
+  const giornate = leggiGiornate();
+  // Senza il giorno scelto (se era già un recupero, lo sto modificando)
+  const senza = giornate[giorno]?.tipo === 'recuperoOre'
+    ? calcolaSaldoOre({ giorno, minuti: 0 })
+    : calcolaSaldoOre();
+  return Math.max(0, scoperti(calcolaSaldoOre({ giorno, minuti })) - scoperti(senza));
 }
 
 /** Le ore del monte ore che scadono (e vengono pagate) tra due date */
