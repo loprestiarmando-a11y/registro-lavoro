@@ -8,7 +8,9 @@
 import {
   esportaTutto, importaTutto, leggiInterventi, leggiUltimoBackup,
   segnaBackupFatto, NOME_APP_BACKUP,
+  leggiImpostazioni, leggiGiornate, leggiCambiReperibilita,
 } from './storage.js';
+import { turnoDaSchema, TIPI_TURNO } from './turni.js';
 import { oggiISO, formatoLungo, daISO } from './date.js';
 import { NOMI_TIPO } from './interventi.js';
 import { chiediConferma, avviso } from './dialogo.js';
@@ -174,6 +176,49 @@ export function esportaCSV() {
   scaricaFile(`registro-lavoro-interventi-${oggiISO()}.csv`, testo, 'text/csv;charset=utf-8');
 }
 
+
+// Cosa vuol dire ogni giornata segnata nel calendario
+const NOMI_GIORNATA = {
+  ferie: 'Ferie',
+  malattia: 'Malattia',
+  recupero: 'Recupero festività (7814)',
+  recuperoOre: 'Recupero ore (monte ore)',
+  festSoppressa: 'Festività soppressa',
+  riposo7811: 'Riposo non goduto (7811)',
+  cambio: 'Cambio turno',
+};
+
+/** Scarica le giornate del calendario (ferie, permessi, cambi turno…) in un .csv per Excel */
+export function esportaGiornateCSV() {
+  const imp = leggiImpostazioni();
+  const giornate = leggiGiornate();
+  const cambiRep = leggiCambiReperibilita();
+  const giorni = [...new Set([...Object.keys(giornate), ...Object.keys(cambiRep)])].sort();
+  const sigla = (codice) => TIPI_TURNO[codice]?.sigla || codice || '';
+
+  const intestazione = ['Data', 'Giorno', 'Turno da tabella', 'Cosa', 'Turno fatto', 'Ore recuperate', 'Reperibilità', 'Collega'];
+  const righe = giorni.map((iso) => {
+    const g = giornate[iso];
+    const rep = cambiRep[iso];
+    return [
+      daISO(iso).toLocaleDateString('it-IT'),
+      formatoLungo(iso).split(' ')[0],
+      imp.squadra ? sigla(turnoDaSchema(iso, imp)) : '',
+      g ? (NOMI_GIORNATA[g.tipo] || g.tipo) : '',
+      g?.tipo === 'cambio' ? sigla(g.turno) : '',
+      g?.tipo === 'recuperoOre' ? ((g.minuti ?? 456) / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 }) : '',
+      rep ? (rep.stato === 'presa' ? 'Presa da un collega' : 'Ceduta a un collega') : '',
+      rep?.collega || '',
+    ];
+  });
+
+  if (!righe.length) {
+    avviso('Niente da esportare', 'Nel calendario non hai ancora segnato ferie, permessi, recuperi o cambi turno.');
+    return;
+  }
+  const testo = '\uFEFF' + [intestazione, ...righe].map((riga) => riga.map(cella).join(';')).join('\r\n');
+  scaricaFile(`registro-lavoro-giornate-${oggiISO()}.csv`, testo, 'text/csv;charset=utf-8');
+}
 // =========================================================
 // PROMEMORIA
 // =========================================================

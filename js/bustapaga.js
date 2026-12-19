@@ -99,7 +99,8 @@ const DETASSAZIONE_MASSIMO = 1500;         // all'anno
 const DETASSAZIONE_REDDITO_MAX = 40000;
 
 // Ore di turno (per indennità notturna e festiva)
-const MINUTI_TURNO = { M: 456, P: 456, G: 516, N: 456 };
+// Ore lavorate di ogni turno: tutti 7 h 36 (il G dura 8 h 36 ma c'è 1 h di pausa)
+const MINUTI_TURNO = { M: 456, P: 456, G: 456, N: 456 };
 const MINUTI_NOTTE_TURNO_N = 456;          // 22:00 – 05:36
 
 // =========================================================

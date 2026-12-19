@@ -16,7 +16,7 @@ import { calcolaSoppresse, controllaFerie } from './ferie.js';
 import { TURNI_LAVORATIVI, calcolaRiposiNonGoduti } from './cambiriposo.js';
 
 // Durata dei turni (per proporre le ore di un giorno di recupero)
-const MINUTI_TURNO_PREVISTO = { M: 456, P: 456, N: 456, G: 516 };
+const MINUTI_TURNO_PREVISTO = { M: 456, P: 456, N: 456, G: 456 };   // G: 8 h 36 con 1 h di pausa
 import { protezioneHtml } from './utili.js';
 import { apriModulo, interventiDelGiorno, htmlCardIntervento, attivaCardInterventi } from './interventi.js';
 import { avviso } from './dialogo.js';

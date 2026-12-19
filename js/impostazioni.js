@@ -7,7 +7,7 @@
 import { SQUADRE } from './turni.js';
 import { leggiImpostazioni, salvaImpostazioni } from './storage.js';
 import {
-  esportaJSON, condividiJSON, esportaCSV, importaJSON,
+  esportaJSON, condividiJSON, esportaCSV, esportaGiornateCSV, importaJSON,
   condivisionePossibile, giorniDallUltimoBackup, GIORNI_PROMEMORIA,
 } from './backup.js';
 import { disegnaImpostazioniTurni } from './impostazioni-turni.js';
@@ -94,6 +94,7 @@ export function disegnaImpostazioni() {
           ? '<button type="button" class="pulsante-secondario" data-backup="condividi">📤 Invia backup (Drive, WhatsApp…)</button>'
           : ''}
         <button type="button" class="pulsante-secondario" data-backup="csv">📊 Esporta interventi per Excel (.csv)</button>
+        <button type="button" class="pulsante-secondario" data-backup="csv-giornate">📅 Esporta giornate per Excel (.csv)</button>
         <button type="button" class="pulsante-secondario" data-backup="importa">📥 Ripristina da un backup…</button>
       </div>
       <!-- Campo per scegliere il file: nascosto, lo apre il pulsante "Ripristina" -->
@@ -233,6 +234,7 @@ function attivaBackup(contenitore) {
       if (azione === 'scarica') esportaJSON();
       if (azione === 'condividi') condividiJSON();
       if (azione === 'csv') esportaCSV();
+      if (azione === 'csv-giornate') esportaGiornateCSV();
       if (azione === 'importa') sceltaFile.click();   // apre la scelta del file
     });
   });

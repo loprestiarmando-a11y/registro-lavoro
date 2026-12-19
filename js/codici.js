@@ -14,8 +14,9 @@
       il suo telefono gli chiederà di nuovo il codice, che non
       funzionerà più.
 
-   ⚠️ Dopo ogni modifica: aumenta VERSIONE in sw.js e
-      carica su GitHub sia questo file sia sw.js.
+   ⚠️ Dopo ogni modifica: in sw.js aumenta REVISIONE di 1
+      (NON VERSIONE: così ai colleghi non compare il riquadro
+      "Novità") e carica su GitHub sia questo file sia sw.js.
 
    Nota: questo file è pubblico su GitHub. Usa nomi o
    soprannomi che non ti crea problemi far vedere.
