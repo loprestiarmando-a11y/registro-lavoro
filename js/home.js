@@ -15,6 +15,10 @@ import { htmlRiquadroRecuperi } from './recuperi.js';
 import { htmlRiquadroSaldoOre } from './saldoore.js';
 import { htmlRiquadroFerie, htmlRiquadroSoppresse } from './ferie.js';
 import { htmlRiquadroRiposiNonGoduti } from './cambiriposo.js';
+import { mostraAvvisoAnomalie } from './gestione.js';
+
+// Anomalie segnate come viste: tolgo l'avviso da Oggi
+window.addEventListener('anomalie-viste', () => disegnaHome());
 
 // Saldo ferie cambiato nelle Impostazioni → aggiorno la schermata Oggi
 window.addEventListener('ferie-aggiornate', () => disegnaHome());
@@ -147,4 +151,7 @@ export function disegnaHome() {
     ${htmlRiquadroFerie()}
     ${htmlRiquadroRiposiNonGoduti()}
   `;
+
+  // Solo per l'amministratore: avviso in cima se ci sono anomalie nuove con i codici
+  mostraAvvisoAnomalie(contenitore);
 }

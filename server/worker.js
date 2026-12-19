@@ -17,6 +17,7 @@
    - segreto ADMIN_PASSWORD (la password della pagina riservata)
    - variabile URL_CODICI (indirizzo di js/codici.js dell'app)
    - variabile ORIGINE_APP (es. https://loprestiarmando-a11y.github.io)
+   - variabile ADMIN_NOME (chi gestisce i telefoni dall'app, es. Armando)
 
    Il servizio NON vede né salva i dati dell'app (interventi, ferie…):
    salva solo, per ogni codice, quale telefono lo usa.
@@ -52,6 +53,8 @@ export default {
       if (url.pathname === '/controlla') return json(await controlla(corpo, env), 200, cors);
       if (url.pathname === '/admin/elenco') return json(await elenco(corpo, env, ip), 200, cors);
       if (url.pathname === '/admin/sblocca') return json(await sbloccaCodice(corpo, env, ip), 200, cors);
+      if (url.pathname === '/admin/anomalie') return json(await elencoAnomalie(corpo, env, ip), 200, cors);
+      if (url.pathname === '/admin/anomalie-viste') return json(await segnaAnomalieViste(corpo, env, ip), 200, cors);
       return json({ errore: 'Pagina non trovata' }, 404, cors);
     } catch (e) {
       if (e instanceof ErroreRisposta) return json({ esito: e.esito, errore: e.message }, e.stato, cors);
@@ -78,6 +81,9 @@ async function attiva({ codice, chiave, dispositivo }, env, ip) {
   const legame = await leggiLegame(env, hash);
   // Già legato: va bene solo se è lo stesso telefono (ha la sua chiave)
   if (legame && !(chiave && legame.chiaveHash === await sha256(chiave))) {
+    await registraAnomalia(env, hash, 'altroTelefono', {
+      nome: collega.nome, nuovo: String(dispositivo || 'Telefono').slice(0, 80), legatoA: legame.dispositivo,
+    });
     throw new ErroreRisposta(409, 'altroTelefono',
       'Questo codice è già usato su un altro telefono. Chiedi ad Armando di sbloccarlo.');
   }
@@ -101,6 +107,7 @@ async function controlla({ hash, chiave }, env) {
   const legame = await leggiLegame(env, hash);
   if (!legame) throw new ErroreRisposta(401, 'sbloccato', 'Inserisci di nuovo il tuo codice personale.');
   if (!chiave || legame.chiaveHash !== await sha256(chiave)) {
+    await registraAnomalia(env, hash, 'chiaveDiversa', { nome: collega.nome, legatoA: legame.dispositivo });
     throw new ErroreRisposta(403, 'altroTelefono',
       'Questo codice è usato su un altro telefono. Chiedi ad Armando di sbloccarlo.');
   }
@@ -116,6 +123,19 @@ async function controlla({ hash, chiave }, env) {
 // PAGINA RISERVATA
 // ---------------------------------------------------------
 
+/**
+ * Chi può usare la gestione: con la password (pagina esterna) oppure
+ * dall'app, con il telefono legato al codice dell'amministratore (ADMIN_NOME).
+ */
+async function controllaAdmin({ password, hash, chiave }, env, ip) {
+  if (hash && chiave && env.ADMIN_NOME) {
+    const legame = await leggiLegame(env, hash);
+    if (legame && legame.nome === env.ADMIN_NOME && legame.chiaveHash === await sha256(chiave)) return;
+    throw new ErroreRisposta(403, 'nonAdmin', 'Solo l\'amministratore può gestire i telefoni.');
+  }
+  await controllaPassword(password, env, ip);
+}
+
 async function controllaPassword(password, env, ip) {
   await controllaTentativi(env, ip);
   if (!env.ADMIN_PASSWORD || !(await ugualiSicuri(String(password || ''), env.ADMIN_PASSWORD))) {
@@ -125,8 +145,8 @@ async function controllaPassword(password, env, ip) {
 }
 
 /** Elenco di tutti i colleghi di codici.js con il loro telefono */
-async function elenco({ password }, env, ip) {
-  await controllaPassword(password, env, ip);
+async function elenco(corpo, env, ip) {
+  await controllaAdmin(corpo, env, ip);
   const codici = await leggiCodici(env, true);
   const righe = [];
   for (const c of codici) {
@@ -144,9 +164,50 @@ async function elenco({ password }, env, ip) {
 }
 
 /** Sblocca un codice: il collega potrà entrare da un altro telefono */
-async function sbloccaCodice({ password, hash }, env, ip) {
-  await controllaPassword(password, env, ip);
-  await env.LEGAMI.delete(`legame:${hash}`);
+async function sbloccaCodice(corpo, env, ip) {
+  await controllaAdmin(corpo, env, ip);
+  await env.LEGAMI.delete(`legame:${corpo.daSbloccare || corpo.hash}`);
+  return { esito: 'ok' };
+}
+
+// ---------------------------------------------------------
+// ANOMALIE (codice usato su un altro telefono, troppi tentativi…)
+// ---------------------------------------------------------
+
+/** Annota un'anomalia (al massimo una ogni ora per lo stesso codice e tipo) */
+async function registraAnomalia(env, chi, tipo, dati) {
+  const recente = `anomaliaRecente:${chi}:${tipo}`;
+  if (await env.LEGAMI.get(recente)) return;
+  await env.LEGAMI.put(recente, '1', { expirationTtl: 3600 });
+  const quando = new Date().toISOString();
+  await env.LEGAMI.put(`anomalia:${quando}:${casuale().slice(0, 6)}`,
+    JSON.stringify({ tipo, quando, ...dati }), { expirationTtl: 90 * 24 * 3600 });
+}
+
+/** Le anomalie degli ultimi 90 giorni, la più recente per prima, con quelle non ancora viste */
+async function elencoAnomalie(corpo, env, ip) {
+  await controllaAdmin(corpo, env, ip);
+  const chiavi = [];
+  let cursore;
+  do {
+    const pagina = await env.LEGAMI.list({ prefix: 'anomalia:', cursor: cursore });
+    chiavi.push(...pagina.keys.map((k) => k.name));
+    cursore = pagina.list_complete ? null : pagina.cursor;
+  } while (cursore);
+  const ultime = chiavi.sort().reverse().slice(0, 50);
+  const anomalie = [];
+  for (const k of ultime) {
+    const testo = await env.LEGAMI.get(k);
+    if (testo) anomalie.push(JSON.parse(testo));
+  }
+  const visteFino = (await env.LEGAMI.get('anomalieVisteFino')) || '';
+  return { esito: 'ok', anomalie, nonViste: anomalie.filter((a) => a.quando > visteFino).length, visteFino };
+}
+
+/** Segna come viste tutte le anomalie fino ad ora */
+async function segnaAnomalieViste(corpo, env, ip) {
+  await controllaAdmin(corpo, env, ip);
+  await env.LEGAMI.put('anomalieVisteFino', new Date().toISOString());
   return { esito: 'ok' };
 }
 
@@ -228,6 +289,8 @@ async function controllaTentativi(env, ip) {
 async function segnaTentativo(env, ip) {
   const n = Number(await env.LEGAMI.get(`tentativi:${ip}`)) || 0;
   await env.LEGAMI.put(`tentativi:${ip}`, String(n + 1), { expirationTtl: 3600 });
+  // Al decimo tentativo sbagliato l'indirizzo viene fermato: lo annoto
+  if (n + 1 === MAX_TENTATIVI_ORA) await registraAnomalia(env, ip, 'troppiTentativi', {});
 }
 
 // ---------------------------------------------------------

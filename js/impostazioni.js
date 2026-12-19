@@ -19,6 +19,7 @@ import { protezioneHtml } from './utili.js';
 import { oggiISO } from './date.js';
 import { htmlImpostazioniBusta, attivaImpostazioniBusta } from './bustapaga-vista.js';
 import { htmlImpostazioniFerie, attivaImpostazioniFerie } from './ferie.js';
+import { htmlImpostazioniGestione, attivaGestione } from './gestione.js';
 import {
   installazionePossibile, installaApp, appInstallata, eIPhone, versioneOffline,
 } from './pwa.js';
@@ -67,6 +68,8 @@ export function disegnaImpostazioni() {
   const imp = leggiImpostazioni();
 
   contenitore.innerHTML = `
+    ${htmlImpostazioniGestione()}
+
     <div class="card">
       <p class="etichetta">La mia squadra</p>
       <p class="testo-aiuto">Tocca la tua squadra: l'app calcolerà i tuoi turni.</p>
@@ -144,6 +147,7 @@ export function disegnaImpostazioni() {
   attivaBackup(contenitore);
   attivaImpostazioniBusta(contenitore);
   attivaImpostazioniFerie(contenitore);
+  attivaGestione(contenitore);
   disegnaImpostazioniTurni();
 
   // Turni nel calendario del telefono

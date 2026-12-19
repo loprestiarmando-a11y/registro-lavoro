@@ -113,6 +113,17 @@ function avviaControlli() {
   setInterval(controllaTelefono, OGNI_QUANTO_CONTROLLO);
 }
 
+/**
+ * Per la gestione dei telefoni (solo amministratore): indirizzo del servizio
+ * e credenziali di questo telefono, oppure null se il controllo è spento.
+ */
+export function credenzialiTelefono() {
+  const salvato = accessoSalvato();
+  const chiave = localStorage.getItem(CHIAVE_TELEFONO);
+  if (!URL_CONTROLLO || !salvato || !chiave) return null;
+  return { url: URL_CONTROLLO, hash: salvato.hash, chiave, nome: salvato.nome };
+}
+
 /** Il collega che ha fatto accesso su questo dispositivo, o null */
 export function utenteCorrente() {
   let salvato = null;

@@ -13,7 +13,7 @@
 const VERSIONE = 'v2.13';
 // Per piccole correzioni senza cambiare versione: aumenta solo la REVISIONE
 // (i telefoni scaricano i file nuovi, ma nell'app resta lo stesso numero)
-const REVISIONE = 6;
+const REVISIONE = 7;
 const NOME_CACHE = `registro-lavoro-${VERSIONE}-r${REVISIONE}`;
 
 // Tutti i file che servono all'app per funzionare offline
@@ -30,6 +30,7 @@ const FILE_APP = [
   './js/saldoore.js',
   './js/ferie.js',
   './js/cambiriposo.js',
+  './js/gestione.js',
   './js/calendario.js',
   './js/calendario-telefono.js',
   './js/codici.js',

@@ -2086,3 +2086,10 @@ body.bloccato {
 }
 .turno-rng { --colore-turno: #fb923c; --testo-turno: #3b1d06; }
 .saldo-rng { font-size: 1.8rem; font-weight: 800; color: #fb923c; margin: 4px 0; }
+
+/* ---- Gestione telefoni (solo amministratore) ---- */
+.riga-gestione { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--bordo); }
+.riga-gestione[hidden] { display: none; }
+.riga-gestione .pulsante-secondario { flex-shrink: 0; }
+.campo-ricerca-gestione { width: 100%; box-sizing: border-box; margin: 12px 0 4px; font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--bordo); background: var(--sfondo-card-alto); color: var(--testo); }
+.avviso-anomalie { border-color: #f59e0b; }
