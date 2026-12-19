@@ -15,6 +15,10 @@ import { protezioneHtml } from './utili.js';
 // Chi vede la gestione (deve essere anche ADMIN_NOME nel servizio Cloudflare)
 export const ADMIN_NOME = 'Armando';
 
+// La sezione in Impostazioni è chiusa di base; resta aperta se la apri tu
+let aperta = false;
+let giaApertaDaSola = false;
+
 /** Questo telefono è quello dell'amministratore? */
 export function sonoAdmin() {
   return credenzialiTelefono()?.nome === ADMIN_NOME;
@@ -58,15 +62,22 @@ function testoAnomalia(a) {
 export function htmlImpostazioniGestione() {
   if (!sonoAdmin()) return '';
   return `
-    <div class="card" id="sezione-gestione">
-      <p class="etichetta">📱 Gestione telefoni</p>
+    <details class="card gestione-telefoni" id="sezione-gestione" ${aperta ? 'open' : ''}>
+      <summary>
+        <span class="etichetta">📱 Gestione telefoni</span>
+        <span class="gestione-riepilogo" id="gestione-riepilogo"></span>
+      </summary>
       <div id="gestione-contenuto"><p class="testo-aiuto">Carico l'elenco…</p></div>
-    </div>`;
+    </details>`;
 }
 
 export async function attivaGestione(contenitore) {
   const box = contenitore.querySelector('#gestione-contenuto');
   if (!box) return;
+  const sezione = contenitore.querySelector('#sezione-gestione');
+  const riepilogo = contenitore.querySelector('#gestione-riepilogo');
+  // Ricordo se l'hai aperta: le Impostazioni si ridisegnano spesso
+  sezione.addEventListener('toggle', () => { aperta = sezione.open; });
   let elenco;
   let anomalie;
   try {
@@ -77,6 +88,11 @@ export async function attivaGestione(contenitore) {
   }
 
   const legati = elenco.colleghi.filter((c) => c.legato).length;
+  riepilogo.innerHTML = anomalie.nonViste
+    ? `<b class="testo-giallo">⚠️ ${anomalie.nonViste} ${anomalie.nonViste === 1 ? 'anomalia nuova' : 'anomalie nuove'}</b>`
+    : `${legati}/${elenco.colleghi.length} legati`;
+  // Anomalie nuove: la apro da sola
+  if (anomalie.nonViste && !giaApertaDaSola) { giaApertaDaSola = true; sezione.open = true; }
   box.innerHTML = `
     <p class="testo-aiuto">Ogni codice funziona su un solo telefono: ${legati} su ${elenco.colleghi.length} colleghi sono già legati.
       "Sblocca" serve quando un collega cambia telefono: i suoi dati non vengono toccati.</p>
@@ -157,7 +173,11 @@ export async function mostraAvvisoAnomalie(contenitore) {
     <button type="button" class="pulsante-secondario largo">Vai a Gestione telefoni</button>`;
   card.querySelector('button').addEventListener('click', () => {
     window.dispatchEvent(new CustomEvent('vai-a-schermata', { detail: 'schermata-impostazioni' }));
-    setTimeout(() => document.getElementById('sezione-gestione')?.scrollIntoView({ behavior: 'smooth' }), 80);
+    aperta = true;
+    setTimeout(() => {
+      const s = document.getElementById('sezione-gestione');
+      if (s) { s.open = true; s.scrollIntoView({ behavior: 'smooth' }); }
+    }, 80);
   });
   contenitore.prepend(card);
 }

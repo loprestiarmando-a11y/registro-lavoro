@@ -2093,3 +2093,10 @@ body.bloccato {
 .riga-gestione .pulsante-secondario { flex-shrink: 0; }
 .campo-ricerca-gestione { width: 100%; box-sizing: border-box; margin: 12px 0 4px; font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--bordo); background: var(--sfondo-card-alto); color: var(--testo); }
 .avviso-anomalie { border-color: #f59e0b; }
+.gestione-telefoni summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+.gestione-telefoni summary::-webkit-details-marker { display: none; }
+.gestione-telefoni summary::after { content: '▾'; color: var(--testo-secondario); transition: transform 0.2s; }
+.gestione-telefoni[open] summary::after { transform: rotate(180deg); }
+.gestione-telefoni summary .etichetta { margin: 0; }
+.gestione-riepilogo { margin-left: auto; font-size: 0.85rem; color: var(--testo-secondario); }
+.gestione-telefoni[open] #gestione-contenuto { margin-top: 10px; }
