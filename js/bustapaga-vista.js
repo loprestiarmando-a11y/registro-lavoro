@@ -65,6 +65,8 @@ export function disegnaBusta() {
 
 // Quando cambi i dati della busta nelle Impostazioni, ridisegno solo questa scheda
 window.addEventListener('busta-aggiornata', () => disegnaBusta());
+// Monte ore iniziale o ferie cambiati nelle Impostazioni: anche la busta cambia
+window.addEventListener('ferie-aggiornate', () => disegnaBusta());
 
 /** Il riquadro della previsione */
 function htmlPrevisioneBusta(anno, mese) {

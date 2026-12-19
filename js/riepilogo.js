@@ -8,7 +8,7 @@
    ========================================================= */
 
 import { leggiImpostazioni, leggiGiornate, leggiInterventi } from './storage.js';
-import { infoGiorno } from './turni.js';
+import { infoGiorno, giornoLavorativo } from './turni.js';
 import { aISO, NOMI_MESI, maiuscola } from './date.js';
 import { recuperiUsatiNelMese } from './recuperi.js';
 import { formatoOre } from './interventi.js';
@@ -59,10 +59,19 @@ export function calcolaRiepilogo(annoScelto, meseScelto) {
   const reperibile = [];
   const ferie = [];
   const malattia = [];
+  const soppresse = [];
+  const riposi7811 = [];
+  const recuperoOre = [];
+  let minutiRecuperati = 0;
   const giorniNelMese = new Date(annoScelto, meseScelto + 1, 0).getDate();
   for (let g = 1; g <= giorniNelMese; g++) {
     const iso = aISO(new Date(annoScelto, meseScelto, g));
-    if (giornate[iso]?.tipo === 'ferie') ferie.push(g);
+    const tipo = giornate[iso]?.tipo;
+    // Le ferie contano solo nei giorni in cui avresti lavorato (non riposi e festivi)
+    if (tipo === 'ferie' && (!imp.squadra || giornoLavorativo(iso, imp, {}))) ferie.push(g);
+    if (tipo === 'festSoppressa') soppresse.push(g);
+    if (tipo === 'riposo7811') riposi7811.push(g);
+    if (tipo === 'recuperoOre') { recuperoOre.push(g); minutiRecuperati += giornate[iso].minuti ?? 456; }
     if (giornate[iso]?.tipo === 'malattia') malattia.push(g);
     if (imp.squadra && infoGiorno(iso, imp, giornate).reperibile) reperibile.push(g);
   }
@@ -88,6 +97,10 @@ export function calcolaRiepilogo(annoScelto, meseScelto) {
     giorniStraordinario: giorniUnici(conStraordinario.map((i) => i.data)),
     ferie,
     malattia,
+    soppresse,
+    riposi7811,
+    recuperoOre,
+    minutiRecuperati,
     totaleInterventi: interventi.length,
     // Giorni con sia trasferta sia indennità (contati solo come trasferta)
     doppi: trasferte.filter((g) => tuttiGiorniIndennita.includes(g)),
@@ -155,6 +168,9 @@ export function disegnaRiepilogo() {
       ${htmlTile({ icona: '🌴', classe: 'tile-ferie', titolo: 'Ferie', valore: r.ferie.length, unita: giorniParola(r.ferie.length), giorni: r.ferie })}
       ${htmlTile({ icona: '🤒', classe: 'tile-malattia', titolo: 'Malattia', valore: r.malattia.length, unita: giorniParola(r.malattia.length), giorni: r.malattia })}
       ${htmlTile({ icona: '♻️', classe: 'tile-rec', titolo: 'Recuperi 7814 usati', valore: recuperiMese.length, unita: giorniParola(recuperiMese.length), giorni: recuperiMese })}
+      ${htmlTile({ icona: '🎗️', classe: 'tile-fs', titolo: 'Festività soppresse', valore: r.soppresse.length, unita: giorniParola(r.soppresse.length), giorni: r.soppresse })}
+      ${htmlTile({ icona: '⏱️', classe: 'tile-ro', titolo: 'Recupero ore', valore: (r.minutiRecuperati / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 }), unita: 'ore', giorni: r.recuperoOre, extra: r.minutiRecuperati ? `<p class="tile-giorni">${formatoOre(r.minutiRecuperati)}</p>` : '' })}
+      ${htmlTile({ icona: '🛌', classe: 'tile-rng', titolo: 'Riposi 7811 usati', valore: r.riposi7811.length, unita: giorniParola(r.riposi7811.length), giorni: r.riposi7811 })}
     </div>
 
     <p class="nota-conteggio">

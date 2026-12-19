@@ -233,9 +233,14 @@ function aggiornaInfoGiorno(foglio) {
   const imp = leggiImpostazioni();
   if (!data || !imp.squadra) { box.textContent = ''; return; }
 
-  const info = infoGiorno(data, imp, leggiGiornate());
+  const giornate = leggiGiornate();
+  const info = infoGiorno(data, imp, giornate);
   box.innerHTML = `Turno: <b>${info.sigla}</b> · ${info.nome}` +
     (info.reperibile ? ' · <span class="testo-giallo">sei reperibile</span>' : '');
+  // RGLS lavorato: le 7 h 36 sono già straordinario, non vanno risegnate
+  if (giornate[data]?.tipo === 'cambio' && info.previsto === 'RGLS' && ['M', 'N', 'P', 'G'].includes(info.codice)) {
+    box.innerHTML += '<br><span class="testo-giallo">⏱️ Questo RGLS lavorato vale già 7 h 36 di straordinario: con la spunta Straordinario segna solo le ore oltre il turno.</span>';
+  }
 }
 
 /**
@@ -543,6 +548,12 @@ function salvaDalModulo(foglio) {
   const boxErrore = foglio.querySelector('#errore-modulo');
   if (errori.length) {
     boxErrore.textContent = `Manca ${errori.join(', ')}.`;
+    boxErrore.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  // Inizio e fine uguali: lo straordinario durerebbe 0 minuti
+  if (dati.straordinario && !dati.minutiStraordinario) {
+    boxErrore.textContent = 'Lo straordinario dura 0 minuti: controlla l\'ora di inizio e di fine.';
     boxErrore.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }

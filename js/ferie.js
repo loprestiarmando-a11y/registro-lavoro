@@ -11,6 +11,7 @@ import { leggiImpostazioni, salvaImpostazioni, leggiGiornate } from './storage.j
 import { turnoDaSchema, TIPI_TURNO } from './turni.js';
 import { nomeFestivita } from './festivita.js';
 import { oggiISO, formatoLungo } from './date.js';
+import { avviso } from './dialogo.js';
 
 // soppresseAnno: permessi per festività soppresse all'anno (di legge sono 4)
 // soppresseUsateExtra: { anno, giorni } già usati quell'anno ma non segnati nel calendario
@@ -58,7 +59,10 @@ export function calcolaFerie() {
   const maturate = anniNuovi * (Number(f.annue) || 0);
 
   const residue = Number(f.giorniSaldo) + maturate - usate;
-  return { residue, programmate, dopoProgrammate: residue - programmate, usate, maturate, dati: f };
+  return {
+    residue, programmate, dopoProgrammate: residue - programmate, usate, maturate, dati: f,
+    dataFutura: f.dataSaldo > oggi,   // saldo con una data futura: va corretto
+  };
 }
 
 /** Conta come giorno di ferie solo se quel giorno avresti lavorato */
@@ -70,7 +74,7 @@ function contaComeFerie(iso, imp) {
  * Puoi segnare ferie in queste date? Controlla che, per ogni anno
  * toccato, le ferie segnate (comprese le nuove) non superino quelle
  * che avrai fino a quell'anno. Restituisce null se va bene, altrimenti
- * { mancano, disponibili, anno }, oppure { senzaSaldo: true } se manca il saldo.
+ * { mancano, disponibili, anno }, oppure { senzaSaldo: true } se manca il saldo, { dataFutura: true } se la sua data è futura.
  */
 export function controllaFerie(date) {
   const f = leggiDatiFerie();
@@ -78,6 +82,8 @@ export function controllaFerie(date) {
   if (!imp.squadra) return null;
   // Senza saldo di partenza non so quante ferie hai: non le faccio segnare
   if (!f.dataSaldo) return { senzaSaldo: true };
+  // Saldo con data futura: prima di quella data non posso controllare
+  if (f.dataSaldo > oggiISO()) return { dataFutura: true };
   const giornate = leggiGiornate();
   const tutte = new Set(Object.keys(giornate)
     .filter((iso) => giornate[iso].tipo === 'ferie' && iso > f.dataSaldo));
@@ -116,19 +122,24 @@ export function calcolaSoppresse(anno = Number(oggiISO().slice(0, 4))) {
   };
 }
 
+/** 1 → "1 giorno", 3 → "3 giorni" */
+const giorniTesto = (n) => `${n.toLocaleString('it-IT')} ${n === 1 ? 'giorno' : 'giorni'}`;
+
 /** Riquadro festività soppresse per la schermata Oggi */
 export function htmlRiquadroSoppresse() {
   const s = calcolaSoppresse();
   if (!s) return '';
+  const residue = Math.max(0, s.residue);
   const giorniAllaScadenza = Math.round((new Date(s.scadenza) - new Date(oggiISO())) / 86400000);
-  const urgente = s.residue > 0 && giorniAllaScadenza <= 60;
+  const urgente = residue > 0 && giorniAllaScadenza <= 60;
   return `
     <div class="card">
       <p class="etichetta">🎗️ Festività soppresse ${s.anno}</p>
-      <p class="saldo-fs">${s.residue} su ${s.totali} da usare</p>
+      <p class="saldo-fs">${residue} su ${s.totali} da usare</p>
       ${s.programmate ? `<p class="testo-aiuto">${s.programmate} già segnate nel calendario.</p>` : ''}
+      ${s.residue < 0 ? `<p class="nota nota-festa">Ne hai segnate ${-s.residue} in più di quelle che hai: controlla il calendario.</p>` : ''}
       <p class="${urgente ? 'nota nota-festa' : 'testo-aiuto'}">
-        ${s.residue > 0 ? `Scadono il 31 dicembre${urgente ? ` (tra ${giorniAllaScadenza} giorni)` : ''}: dopo si perdono.` : 'Le hai usate tutte per quest\'anno.'}
+        ${residue > 0 ? `Scadono il 31 dicembre${urgente ? ` (tra ${giorniAllaScadenza} giorni)` : ''}: dopo si perdono.` : 'Le hai usate tutte per quest\'anno.'}
       </p>
       <p class="testo-aiuto piccolo">Per usarne una: Calendario → tocca il giorno → 🎗️ Fest. soppressa.</p>
     </div>`;
@@ -138,12 +149,17 @@ export function htmlRiquadroSoppresse() {
 export function htmlRiquadroFerie() {
   const r = calcolaFerie();
   if (!r) return '';
+  const residue = Math.max(0, r.residue);
+  const dopo = Math.max(0, r.dopoProgrammate);
+  const inPiu = Math.max(0, -r.dopoProgrammate);
   return `
     <div class="card">
       <p class="etichetta">🌴 Ferie residue</p>
-      <p class="saldo-ferie">${r.residue.toLocaleString('it-IT')} giorni</p>
-      ${r.programmate ? `<p class="testo-aiuto">${r.programmate} già segnate nel calendario: dopo ne restano <b>${r.dopoProgrammate.toLocaleString('it-IT')}</b>.</p>` : ''}
-      <p class="testo-aiuto piccolo">Dal saldo del ${formatoLungo(r.dati.dataSaldo)} (${Number(r.dati.giorniSaldo).toLocaleString('it-IT')} giorni)${r.usate ? `, usate ${r.usate}` : ''}.</p>
+      <p class="saldo-ferie">${giorniTesto(residue)}</p>
+      ${r.programmate ? `<p class="testo-aiuto">${r.programmate} già segnate nel calendario: dopo ne restano <b>${dopo.toLocaleString('it-IT')}</b>.</p>` : ''}
+      ${inPiu ? `<p class="nota nota-festa">Hai segnato ${giorniTesto(inPiu)} di ferie in più di quelle che hai: controlla il calendario.</p>` : ''}
+      ${r.dataFutura ? '<p class="nota nota-festa">La data del saldo è nel futuro: in Impostazioni metti la data dell\'ultima busta paga, altrimenti le ferie di questi giorni non vengono tolte.</p>' : ''}
+      <p class="testo-aiuto piccolo">Dal saldo del ${formatoLungo(r.dati.dataSaldo)} (${giorniTesto(Number(r.dati.giorniSaldo))})${r.usate ? `, usate ${r.usate}` : ''}.</p>
     </div>`;
 }
 
@@ -181,7 +197,7 @@ export function htmlImpostazioniFerie() {
         <div class="riga-due">
           <label class="campo">
             <span>Saldo al</span>
-            <input type="date" name="dataSaldo" value="${f.dataSaldo || ''}">
+            <input type="date" name="dataSaldo" value="${f.dataSaldo || ''}" max="${oggiISO()}">
           </label>
           <label class="campo">
             <span>Giorni residui</span>
@@ -222,6 +238,13 @@ export function attivaImpostazioniFerie(contenitore) {
   if (!modulo) return;
   modulo.addEventListener('submit', (e) => e.preventDefault());
   modulo.addEventListener('change', () => {
+    // Il saldo è quello scritto in una busta già arrivata: niente date future
+    if (modulo.elements.dataSaldo.value > oggiISO()) {
+      avviso('Data nel futuro',
+        'Metti la data dell\'ultima busta paga e le ferie che risultano lì. Le ferie che hai già segnato nel calendario dopo quella data le toglie l\'app.');
+      modulo.elements.dataSaldo.value = leggiDatiFerie().dataSaldo > oggiISO() ? '' : leggiDatiFerie().dataSaldo;
+      return;
+    }
     salvaDatiFerie({
       dataSaldo: modulo.elements.dataSaldo.value,
       giorniSaldo: Number(modulo.elements.giorniSaldo.value) || 0,

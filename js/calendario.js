@@ -20,7 +20,7 @@ const MINUTI_TURNO_PREVISTO = { M: 456, P: 456, N: 456, G: 516 };
 import { protezioneHtml } from './utili.js';
 import { apriModulo, interventiDelGiorno, htmlCardIntervento, attivaCardInterventi } from './interventi.js';
 import { avviso } from './dialogo.js';
-import { infoGiorno, testoOrario, TIPI_TURNO, TURNI_SCEGLIBILI } from './turni.js';
+import { infoGiorno, testoOrario, TIPI_TURNO, TURNI_SCEGLIBILI, giornoLavorativo } from './turni.js';
 import {
   oggiISO, aISO, giornoSettimana, formatoLungo, maiuscola,
   aggiungiGiorni, giorniTra, NOMI_MESI,
@@ -356,18 +356,28 @@ function salvaPeriodo() {
   }
 
   // Elenco di tutte le date del periodo
-  const date = [];
+  let date = [];
   for (let i = 0; i <= giorni; i++) date.push(aggiungiGiorni(giornoSelezionato, i));
 
   const tipo = modalita;   // 'ferie' oppure 'malattia'
+  let avvisoDopo = null;
   if (tipo === 'ferie') {
-    const problema = controllaFerie(date);
-    if (problema?.senzaSaldo) {
-      avviso('Saldo ferie mancante',
-        'Per segnare le ferie inserisci prima le ferie che hai in Impostazioni → Monte ore, ferie, festività soppresse e riposi.');
+    // Le ferie si segnano solo nei giorni in cui avresti lavorato
+    const imp = leggiImpostazioni();
+    const giornate = leggiGiornate();
+    date = date.filter((iso) => giornoLavorativo(iso, imp, giornate));
+    if (!date.length) {
+      avviso('Nessun giorno lavorativo', 'In questo periodo hai solo riposi o festivi: non serve segnare ferie.');
       return;
     }
-    if (problema) {
+    const problema = controllaFerie(date);
+    if (problema?.senzaSaldo) {
+      avvisoDopo = ['Saldo ferie mancante',
+        'Ferie segnate. Per vedere quante te ne restano (e non superarle) inserisci il saldo in Impostazioni → Monte ore, ferie, festività soppresse e riposi.'];
+    } else if (problema?.dataFutura) {
+      avvisoDopo = ['Data del saldo nel futuro',
+        'Ferie segnate, ma non posso controllarle: in Impostazioni metti la data dell\'ultima busta paga.'];
+    } else if (problema) {
       avviso('Ferie insufficienti',
         `Con questo periodo superi le ferie che hai: nel ${problema.anno} ne avrai ${problema.disponibili.toLocaleString('it-IT')}, ne mancano ${problema.mancano.toLocaleString('it-IT')}. Riposi e festivi non contano.`);
       return;
@@ -375,6 +385,7 @@ function salvaPeriodo() {
   }
   modalita = null;
   salvaGiornate(date, { tipo });
+  if (avvisoDopo) avviso(...avvisoDopo);
 }
 
 /** Collega tutti i pulsanti del pannello di modifica */
@@ -384,6 +395,17 @@ function attivaPannelloModifica(contenitore) {
   contenitore.querySelectorAll('.pannello-modifica [data-azione]').forEach((pulsante) => {
     pulsante.addEventListener('click', () => {
       const azione = pulsante.dataset.azione;
+
+      // Permessi e recuperi servono solo nei giorni in cui avresti lavorato
+      const NOMI_LIBERI = {
+        recupero: 'un recupero 7814', riposo7811: 'un riposo 7811',
+        festSoppressa: 'una festività soppressa', recuperoOre: 'il monte ore',
+      };
+      if (NOMI_LIBERI[azione] && !giornoLavorativo(giornoSelezionato, leggiImpostazioni(), leggiGiornate())) {
+        avviso('Giorno già libero',
+          `Questo giorno è già di riposo o festivo: non serve usare ${NOMI_LIBERI[azione]}.`);
+        return;
+      }
 
       if (azione === 'recupero') {
         segnaRecupero();

@@ -202,3 +202,14 @@ export function testoOrario(info) {
   if (info.codice === 'RIPOSO_7811') return 'Riposo non goduto recuperato (7811)';
   return `${info.inizio} – ${info.fine}`;
 }
+
+/**
+ * In quel giorno avresti lavorato? (turno M, N, P o G)
+ * Vale il cambio turno se c'è, altrimenti la tabella; i festivi sono liberi.
+ * Serve per non segnare ferie, permessi o recuperi in un giorno già libero.
+ */
+export function giornoLavorativo(iso, imp, giornate = {}) {
+  const g = giornate[iso];
+  if (g?.tipo === 'cambio') return ['M', 'N', 'P', 'G'].includes(g.turno);
+  return !TIPI_TURNO[turnoDaSchema(iso, imp)].riposo && !nomeFestivita(iso);
+}

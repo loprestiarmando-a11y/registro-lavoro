@@ -17,11 +17,21 @@ export function avviaServiceWorker() {
   // C'era già una versione attiva? Se sì, quando cambia ricarico la pagina
   const avevaGiaVersione = Boolean(navigator.serviceWorker.controller);
   let ricaricata = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (avevaGiaVersione && !ricaricata) {
-      ricaricata = true;
-      window.location.reload();   // carico i file della versione nuova
+  // Ricarico solo quando non stai scrivendo niente: se il modulo di un
+  // intervento è aperto o sei dentro un campo, aspetto e riprovo.
+  const staiScrivendo = () => document.body.classList.contains('foglio-aperto')
+    || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+  const ricaricaQuandoPuoi = () => {
+    if (ricaricata) return;
+    if (staiScrivendo()) {
+      setTimeout(ricaricaQuandoPuoi, 3000);
+      return;
     }
+    ricaricata = true;
+    window.location.reload();   // carico i file della versione nuova
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (avevaGiaVersione) ricaricaQuandoPuoi();
   });
 
   window.addEventListener('load', () => {
