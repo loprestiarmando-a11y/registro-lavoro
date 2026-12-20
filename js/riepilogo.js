@@ -62,6 +62,8 @@ export function calcolaRiepilogo(annoScelto, meseScelto) {
   const soppresse = [];
   const riposi7811 = [];
   const recuperoOre = [];
+  const donazioni = [];
+  const studio = [];
   let minutiRecuperati = 0;
   const giorniNelMese = new Date(annoScelto, meseScelto + 1, 0).getDate();
   for (let g = 1; g <= giorniNelMese; g++) {
@@ -71,6 +73,8 @@ export function calcolaRiepilogo(annoScelto, meseScelto) {
     if (tipo === 'ferie' && (!imp.squadra || giornoLavorativo(iso, imp, {}))) ferie.push(g);
     if (tipo === 'festSoppressa') soppresse.push(g);
     if (tipo === 'riposo7811') riposi7811.push(g);
+    if (tipo === 'donazione') donazioni.push(g);
+    if (tipo === 'studio') studio.push(g);
     if (tipo === 'recuperoOre') { recuperoOre.push(g); minutiRecuperati += giornate[iso].minuti ?? 456; }
     if (giornate[iso]?.tipo === 'malattia') malattia.push(g);
     if (imp.squadra && infoGiorno(iso, imp, giornate).reperibile) reperibile.push(g);
@@ -99,6 +103,8 @@ export function calcolaRiepilogo(annoScelto, meseScelto) {
     malattia,
     soppresse,
     riposi7811,
+    donazioni,
+    studio,
     recuperoOre,
     minutiRecuperati,
     totaleInterventi: interventi.length,
@@ -171,6 +177,8 @@ export function disegnaRiepilogo() {
       ${htmlTile({ icona: '🎗️', classe: 'tile-fs', titolo: 'Festività soppresse', valore: r.soppresse.length, unita: giorniParola(r.soppresse.length), giorni: r.soppresse })}
       ${htmlTile({ icona: '⏱️', classe: 'tile-ro', titolo: 'Recupero ore', valore: (r.minutiRecuperati / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 }), unita: 'ore', giorni: r.recuperoOre, extra: r.minutiRecuperati ? `<p class="tile-giorni">${formatoOre(r.minutiRecuperati)}</p>` : '' })}
       ${htmlTile({ icona: '🛌', classe: 'tile-rng', titolo: 'Riposi 7811 usati', valore: r.riposi7811.length, unita: giorniParola(r.riposi7811.length), giorni: r.riposi7811 })}
+      ${htmlTile({ icona: '🩸', classe: 'tile-don', titolo: 'Donazione sangue', valore: r.donazioni.length, unita: giorniParola(r.donazioni.length), giorni: r.donazioni })}
+      ${htmlTile({ icona: '📚', classe: 'tile-stu', titolo: 'Permesso studio', valore: r.studio.length, unita: giorniParola(r.studio.length), giorni: r.studio })}
     </div>
 
     <p class="nota-conteggio">
