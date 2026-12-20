@@ -12,6 +12,11 @@ import { turnoDaSchema, TIPI_TURNO } from './turni.js';
 import { nomeFestivita } from './festivita.js';
 import { oggiISO, formatoLungo } from './date.js';
 import { avviso } from './dialogo.js';
+import { testoOre } from './saldoore.js';
+
+// Una delle festività soppresse si può prendere a ore (entrare dopo / uscire prima):
+// vale un giorno di lavoro, 7 h 36, da usare anche in più volte
+export const MINUTI_FS_ORE = 456;
 
 // soppresseAnno: permessi per festività soppresse all'anno (di legge sono 4)
 // soppresseUsateExtra: { anno, giorni } già usati quell'anno ma non segnati nel calendario
@@ -103,20 +108,27 @@ export function controllaFerie(date) {
  * Festività soppresse dell'anno: N all'anno, scadono il 31 dicembre.
  * Restituisce null se le hai disattivate (0 all'anno).
  */
-export function calcolaSoppresse(anno = Number(oggiISO().slice(0, 4))) {
+export function calcolaSoppresse(anno = Number(oggiISO().slice(0, 4)), senza = null) {
   const f = leggiDatiFerie();
   const totali = Number(f.soppresseAnno) || 0;
   if (!totali) return null;
   const giornate = leggiGiornate();
   const oggi = oggiISO();
+  // senza: giorno da non contare (quello che sto risalvando)
   const giorni = Object.keys(giornate)
-    .filter((iso) => iso.startsWith(`${anno}-`) && giornate[iso].tipo === 'festSoppressa')
+    .filter((iso) => iso !== senza && iso.startsWith(`${anno}-`) && giornate[iso].tipo === 'festSoppressa')
     .sort();
+  const interi = giorni.filter((iso) => !giornate[iso].minuti);
+  const aOre = giorni.filter((iso) => giornate[iso].minuti);
+  const minutiOre = aOre.reduce((tot, iso) => tot + giornate[iso].minuti, 0);
   const extra = f.soppresseUsateExtra?.anno === anno ? Number(f.soppresseUsateExtra.giorni) || 0 : 0;
-  const usate = giorni.filter((iso) => iso <= oggi).length + extra;
-  const programmate = giorni.filter((iso) => iso > oggi).length;
+  // La festività presa a ore conta come una sola, appena ne usi un pezzo
+  const oreIniziate = aOre.some((iso) => iso <= oggi);
+  const usate = interi.filter((iso) => iso <= oggi).length + extra + (oreIniziate ? 1 : 0);
+  const programmate = interi.filter((iso) => iso > oggi).length + (aOre.length && !oreIniziate ? 1 : 0);
   return {
-    anno, totali, usate, programmate, extra, giorni,
+    anno, totali, usate, programmate, extra, giorni, minutiOre,
+    minutiOreResidui: aOre.length ? MINUTI_FS_ORE - minutiOre : 0,
     residue: totali - usate - programmate,
     scadenza: `${anno}-12-31`,
   };
@@ -137,11 +149,12 @@ export function htmlRiquadroSoppresse() {
       <p class="etichetta">🎗️ Festività soppresse ${s.anno}</p>
       <p class="saldo-fs">${residue} su ${s.totali} da usare</p>
       ${s.programmate ? `<p class="testo-aiuto">${s.programmate} già segnate nel calendario.</p>` : ''}
+      ${s.minutiOre ? `<p class="testo-aiuto">Una è a ore: usate ${testoOre(s.minutiOre)}, ne restano <b>${testoOre(Math.max(0, s.minutiOreResidui))}</b>.</p>` : ''}
       ${s.residue < 0 ? `<p class="nota nota-festa">Ne hai segnate ${-s.residue} in più di quelle che hai: controlla il calendario.</p>` : ''}
       <p class="${urgente ? 'nota nota-festa' : 'testo-aiuto'}">
         ${residue > 0 ? `Scadono il 31 dicembre${urgente ? ` (tra ${giorniAllaScadenza} giorni)` : ''}: dopo si perdono.` : 'Le hai usate tutte per quest\'anno.'}
       </p>
-      <p class="testo-aiuto piccolo">Per usarne una: Calendario → tocca il giorno → 🎗️ Fest. soppressa.</p>
+      <p class="testo-aiuto piccolo">Per usarne una: Calendario → tocca il giorno → 🎗️ Fest. soppressa (giorno intero, oppure a ore per entrare dopo o uscire prima).</p>
     </div>`;
 }
 

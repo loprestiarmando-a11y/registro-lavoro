@@ -198,7 +198,7 @@ export function esportaGiornateCSV() {
   const giorni = [...new Set([...Object.keys(giornate), ...Object.keys(cambiRep)])].sort();
   const sigla = (codice) => TIPI_TURNO[codice]?.sigla || codice || '';
 
-  const intestazione = ['Data', 'Giorno', 'Turno da tabella', 'Cosa', 'Turno fatto', 'Ore recuperate', 'Reperibilità', 'Collega'];
+  const intestazione = ['Data', 'Giorno', 'Turno da tabella', 'Cosa', 'Turno fatto', 'Ore usate', 'Reperibilità', 'Collega'];
   const righe = giorni.map((iso) => {
     const g = giornate[iso];
     const rep = cambiRep[iso];
@@ -208,7 +208,7 @@ export function esportaGiornateCSV() {
       imp.squadra ? sigla(turnoDaSchema(iso, imp)) : '',
       g ? (NOMI_GIORNATA[g.tipo] || g.tipo) : '',
       g?.tipo === 'cambio' ? sigla(g.turno) : '',
-      g?.tipo === 'recuperoOre' ? ((g.minuti ?? 456) / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 }) : '',
+      g?.tipo === 'recuperoOre' || (g?.tipo === 'festSoppressa' && g.minuti) ? ((g.minuti ?? 456) / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 }) : '',
       rep ? (rep.stato === 'presa' ? 'Presa da un collega' : 'Ceduta a un collega') : '',
       rep?.collega || '',
     ];
