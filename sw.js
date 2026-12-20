@@ -10,7 +10,7 @@
    scaricano i file aggiornati e buttano quelli vecchi.
    ========================================================= */
 
-const VERSIONE = 'v2.15';
+const VERSIONE = 'v2.16';
 // Per piccole correzioni senza cambiare versione: aumenta solo la REVISIONE
 // (i telefoni scaricano i file nuovi, ma nell'app resta lo stesso numero)
 const REVISIONE = 1;

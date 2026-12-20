@@ -12,7 +12,7 @@ import {
 } from './storage.js';
 import { recuperoDisponibile } from './recuperi.js';
 import { calcolaSaldoOre, testoOre, MINUTI_GIORNO_RECUPERO, minutiMancantiPerRecupero } from './saldoore.js';
-import { calcolaSoppresse, controllaFerie } from './ferie.js';
+import { calcolaSoppresse, controllaFerie, MINUTI_FS_ORE } from './ferie.js';
 import { TURNI_LAVORATIVI, calcolaRiposiNonGoduti } from './cambiriposo.js';
 import { problemaDonazione, problemaStudio, esamiSegnati } from './permessi.js';
 
@@ -108,6 +108,31 @@ function htmlModifica(info) {
         <div class="riga-pulsanti">
           <button type="button" class="pulsante-secondario" data-azione="annulla">Annulla</button>
           <button type="button" class="pulsante-primario" data-azione="salva-periodo">Salva</button>
+        </div>
+      </div>
+    `;
+  }
+
+  // --- Festività soppressa: giorno intero oppure a ore ---
+  if (modalita === 'festSoppressa') {
+    const s = calcolaSoppresse(Number(info.data.slice(0, 4)), info.data);
+    const giaAOre = leggiGiornate()[info.data]?.minuti;
+    const oreDisponibili = s?.minutiOre ? s.minutiOreResidui : MINUTI_FS_ORE;
+    const predefinito = giaAOre || Math.min(60, oreDisponibili);
+    const orario = `${String(Math.floor(predefinito / 60)).padStart(2, '0')}:${String(predefinito % 60).padStart(2, '0')}`;
+    return `
+      <div class="pannello-modifica">
+        <p class="etichetta">🎗️ Festività soppressa</p>
+        <button type="button" class="pulsante-primario largo" data-azione="salva-fs-intera">Giorno intero (stai a casa)</button>
+        <p class="testo-aiuto spazio-sopra">Oppure a ore, per entrare dopo o uscire prima. Solo una delle festività soppresse
+          si può dividere a ore: ${testoOre(MINUTI_FS_ORE)} in tutto${s?.minutiOre ? `, te ne restano ${testoOre(Math.max(0, s.minutiOreResidui))}` : ''}.</p>
+        <label class="campo">
+          <span>Ore che usi</span>
+          <input type="time" id="campo-ore-fs" value="${orario}">
+        </label>
+        <div class="riga-pulsanti">
+          <button type="button" class="pulsante-secondario" data-azione="annulla">Annulla</button>
+          <button type="button" class="pulsante-primario" data-azione="salva-fs-ore">Salva a ore</button>
         </div>
       </div>
     `;
@@ -228,6 +253,9 @@ function htmlDettaglio(imp, giornate) {
       : `preparazione${g.dataProva ? ` per la prova del ${formatoLungo(g.dataProva)}` : ''}`;
     note += `<p class="nota nota-modifica">📚 ${protezioneHtml(g.esame)} · ${cosa}</p>`;
   }
+  if (g?.tipo === 'festSoppressa' && g.minuti) {
+    note += `<p class="nota nota-modifica">🎗️ Festività soppressa a ore: ${testoOre(g.minuti)} (entri dopo o esci prima)</p>`;
+  }
   if (info.uscitaAnticipata) note += '<p class="nota">Uscita anticipata: il giorno dopo c\'è la N</p>';
   if (info.iniziaGiornoPrima) note += '<p class="nota">Inizia alle 22:00 del giorno prima</p>';
 
@@ -337,17 +365,33 @@ function segnaRecupero() {
   salvaGiornate([giornoSelezionato], { tipo: 'recupero' });
 }
 
-/** Segna il giorno come festività soppressa (solo se quell'anno ne restano) */
-function segnaFestSoppressa() {
+/**
+ * Segna il giorno come festività soppressa (solo se quell'anno ne restano).
+ * minuti: vuoto = giorno intero; altrimenti ore della festività presa a ore.
+ */
+function segnaFestSoppressa(minuti = 0) {
   const anno = Number(giornoSelezionato.slice(0, 4));
-  const s = calcolaSoppresse(anno);
-  if (!giaSegnato('festSoppressa') && (!s || s.residue <= 0)) {
-    avviso('Festività soppresse finite',
-      `Per il ${anno} non hai più festività soppresse da usare${s ? ` (${s.totali} all'anno, già usate o segnate tutte)` : ''}.`);
-    return;
+  const s = calcolaSoppresse(anno, giornoSelezionato);
+  if (minuti && s?.minutiOre) {
+    // La festività a ore è già iniziata: uso le ore che restano
+    if (minuti > s.minutiOreResidui) {
+      avviso('Ore insufficienti',
+        `Della festività soppressa a ore ti restano ${testoOre(Math.max(0, s.minutiOreResidui))}: non puoi usarne ${testoOre(minuti)}.`);
+      return;
+    }
+  } else {
+    if (!s || s.residue <= 0) {
+      avviso('Festività soppresse finite',
+        `Per il ${anno} non hai più festività soppresse da usare${s ? ` (${s.totali} all'anno, già usate o segnate tutte)` : ''}.`);
+      return;
+    }
+    if (minuti > MINUTI_FS_ORE) {
+      avviso('Troppe ore', `A ore puoi usare al massimo ${testoOre(MINUTI_FS_ORE)}.`);
+      return;
+    }
   }
   modalita = null;
-  salvaGiornate([giornoSelezionato], { tipo: 'festSoppressa' });
+  salvaGiornate([giornoSelezionato], minuti ? { tipo: 'festSoppressa', minuti } : { tipo: 'festSoppressa' });
 }
 
 /** Segna il giorno come riposo non goduto 7811 (solo se ne hai) */
@@ -446,8 +490,12 @@ function attivaPannelloModifica(contenitore) {
         segnaRecupero();
       } else if (azione === 'riposo7811') {
         segnaRiposo7811();
-      } else if (azione === 'festSoppressa') {
+      } else if (azione === 'salva-fs-intera') {
         segnaFestSoppressa();
+      } else if (azione === 'salva-fs-ore') {
+        const [h, m] = (contenitore.querySelector('#campo-ore-fs').value || '0:0').split(':').map(Number);
+        if (!(h * 60 + m)) { avviso('Ore mancanti', 'Scrivi quante ore usi.'); return; }
+        segnaFestSoppressa(h * 60 + m);
       } else if (azione === 'donazione') {
         const problema = problemaDonazione(giornoSelezionato);
         if (problema) { avviso('Donazione troppo vicina', problema); return; }
@@ -473,7 +521,7 @@ function attivaPannelloModifica(contenitore) {
         }
         modalita = null;
         salvaGiornate([giornoSelezionato], { tipo: 'recuperoOre', minuti });
-      } else if (azione === 'ferie' || azione === 'malattia' || azione === 'cambio' || azione === 'recuperoOre' || azione === 'studio') {
+      } else if (azione === 'ferie' || azione === 'malattia' || azione === 'cambio' || azione === 'recuperoOre' || azione === 'studio' || azione === 'festSoppressa') {
         modalita = azione;          // apro il pannello giusto
         disegnaCalendario();
       } else if (azione === 'annulla') {

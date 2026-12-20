@@ -65,13 +65,14 @@ export function calcolaRiepilogo(annoScelto, meseScelto) {
   const donazioni = [];
   const studio = [];
   let minutiRecuperati = 0;
+  let minutiSoppresse = 0;   // festività soppressa presa a ore
   const giorniNelMese = new Date(annoScelto, meseScelto + 1, 0).getDate();
   for (let g = 1; g <= giorniNelMese; g++) {
     const iso = aISO(new Date(annoScelto, meseScelto, g));
     const tipo = giornate[iso]?.tipo;
     // Le ferie contano solo nei giorni in cui avresti lavorato (non riposi e festivi)
     if (tipo === 'ferie' && (!imp.squadra || giornoLavorativo(iso, imp, {}))) ferie.push(g);
-    if (tipo === 'festSoppressa') soppresse.push(g);
+    if (tipo === 'festSoppressa') { soppresse.push(g); minutiSoppresse += giornate[iso].minuti || 0; }
     if (tipo === 'riposo7811') riposi7811.push(g);
     if (tipo === 'donazione') donazioni.push(g);
     if (tipo === 'studio') studio.push(g);
@@ -102,6 +103,7 @@ export function calcolaRiepilogo(annoScelto, meseScelto) {
     ferie,
     malattia,
     soppresse,
+    minutiSoppresse,
     riposi7811,
     donazioni,
     studio,
@@ -174,7 +176,7 @@ export function disegnaRiepilogo() {
       ${htmlTile({ icona: '🌴', classe: 'tile-ferie', titolo: 'Ferie', valore: r.ferie.length, unita: giorniParola(r.ferie.length), giorni: r.ferie })}
       ${htmlTile({ icona: '🤒', classe: 'tile-malattia', titolo: 'Malattia', valore: r.malattia.length, unita: giorniParola(r.malattia.length), giorni: r.malattia })}
       ${htmlTile({ icona: '♻️', classe: 'tile-rec', titolo: 'Recuperi 7814 usati', valore: recuperiMese.length, unita: giorniParola(recuperiMese.length), giorni: recuperiMese })}
-      ${htmlTile({ icona: '🎗️', classe: 'tile-fs', titolo: 'Festività soppresse', valore: r.soppresse.length, unita: giorniParola(r.soppresse.length), giorni: r.soppresse })}
+      ${htmlTile({ icona: '🎗️', classe: 'tile-fs', titolo: 'Festività soppresse', valore: r.soppresse.length, unita: giorniParola(r.soppresse.length), giorni: r.soppresse, extra: r.minutiSoppresse ? `<p class="tile-giorni">di cui a ore: ${formatoOre(r.minutiSoppresse)}</p>` : '' })}
       ${htmlTile({ icona: '⏱️', classe: 'tile-ro', titolo: 'Recupero ore', valore: (r.minutiRecuperati / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 }), unita: 'ore', giorni: r.recuperoOre, extra: r.minutiRecuperati ? `<p class="tile-giorni">${formatoOre(r.minutiRecuperati)}</p>` : '' })}
       ${htmlTile({ icona: '🛌', classe: 'tile-rng', titolo: 'Riposi 7811 usati', valore: r.riposi7811.length, unita: giorniParola(r.riposi7811.length), giorni: r.riposi7811 })}
       ${htmlTile({ icona: '🩸', classe: 'tile-don', titolo: 'Donazione sangue', valore: r.donazioni.length, unita: giorniParola(r.donazioni.length), giorni: r.donazioni })}

@@ -13,6 +13,12 @@ import { utenteCorrente } from './accesso.js';
 
 export const NOVITA = [
   {
+    versione: '2.16',
+    elenco: [
+      '🎗️ Festività soppresse a ore: una delle 4 la puoi dividere in ore (7 h 36 in tutto) per entrare dopo o uscire prima. Calendario → tocca il giorno → "Fest. soppressa" → scegli "Giorno intero" oppure scrivi le ore e "Salva a ore". Le ore che restano le vedi in Oggi.',
+    ],
+  },
+  {
     versione: '2.15',
     elenco: [
       '🩸 Donazione sangue: Calendario → tocca il giorno → "Donazione sangue". Tra una donazione e l’altra devono passare almeno 2 mesi.',
