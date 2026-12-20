@@ -10,10 +10,10 @@
    scaricano i file aggiornati e buttano quelli vecchi.
    ========================================================= */
 
-const VERSIONE = 'v2.13';
+const VERSIONE = 'v2.14';
 // Per piccole correzioni senza cambiare versione: aumenta solo la REVISIONE
 // (i telefoni scaricano i file nuovi, ma nell'app resta lo stesso numero)
-const REVISIONE = 8;
+const REVISIONE = 0;
 const NOME_CACHE = `registro-lavoro-${VERSIONE}-r${REVISIONE}`;
 
 // Tutti i file che servono all'app per funzionare offline
@@ -29,6 +29,7 @@ const FILE_APP = [
   './js/bustapaga-vista.js',
   './js/saldoore.js',
   './js/ferie.js',
+  './js/permessi.js',
   './js/cambiriposo.js',
   './js/gestione.js',
   './js/calendario.js',

@@ -1,0 +1,7 @@
+.env
+*.key
+*.pem
+*password*
+*credenziali*
+node_modules/
+dist/

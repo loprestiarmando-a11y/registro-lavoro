@@ -30,4 +30,5 @@ export const CODICI = [
   { nome: 'Davide Vergnaghi', hash: '357dace92b29bc55b81fe972635a843b249ed31a17b044501a7c7bcee7cc8d28' },
   { nome: 'Enrico Cattaneo', hash: 'b348c71333c18544a78bfacc94e6a8d914544c0be9e32e52051aacc4330160a6' },
   { nome: 'Lupo Calogelo', hash: '4daea3c85c73f45ef5ad5fda87a85f2a16912a26fde77b9feb8ce85f4d1b3f70' },
+  { nome: 'Petrika Dragoti', hash: '999dbd3b9defa8823e1c73d5c5a26943b36afd0946652b21114246cf3589b50b' },
 ];

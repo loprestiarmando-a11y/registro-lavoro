@@ -14,6 +14,7 @@ import { recuperoDisponibile } from './recuperi.js';
 import { calcolaSaldoOre, testoOre, MINUTI_GIORNO_RECUPERO, minutiMancantiPerRecupero } from './saldoore.js';
 import { calcolaSoppresse, controllaFerie } from './ferie.js';
 import { TURNI_LAVORATIVI, calcolaRiposiNonGoduti } from './cambiriposo.js';
+import { problemaDonazione, problemaStudio, esamiSegnati } from './permessi.js';
 
 // Durata dei turni (per proporre le ore di un giorno di recupero)
 const MINUTI_TURNO_PREVISTO = { M: 456, P: 456, N: 456, G: 456 };   // G: 8 h 36 con 1 h di pausa
@@ -132,6 +133,31 @@ function htmlModifica(info) {
     `;
   }
 
+  // --- Permesso studio: quale esame e che giorno è ---
+  if (modalita === 'studio') {
+    const suggerimenti = esamiSegnati().map((nome) => `<option value="${protezioneHtml(nome)}">`).join('');
+    return `
+      <div class="pannello-modifica">
+        <p class="etichetta">📚 Permesso studio</p>
+        <p class="testo-aiuto">Per ogni esame: 1 giorno per ogni prova (scritto, orale, o se lo rifai) e 2 giorni di preparazione in tutto, prima della prova. Se rifai l'esame la preparazione non torna. Nei giorni di riposo non serve segnare niente.</p>
+        <label class="campo">
+          <span>Esame</span>
+          <input type="text" id="campo-esame" list="lista-esami" placeholder="Es. Analisi 1" autocomplete="off">
+          <datalist id="lista-esami">${suggerimenti}</datalist>
+        </label>
+        <label class="campo">
+          <span>Data della prova (solo per la preparazione)</span>
+          <input type="date" id="campo-data-prova" min="${aggiungiGiorni(info.data, 1)}">
+        </label>
+        <div class="riga-pulsanti">
+          <button type="button" class="pulsante-primario" data-azione="salva-studio" data-ruolo="esame">Giorno della prova</button>
+          <button type="button" class="pulsante-primario" data-azione="salva-studio" data-ruolo="preparazione">Preparazione</button>
+        </div>
+        <button type="button" class="pulsante-secondario largo" data-azione="annulla">Annulla</button>
+      </div>
+    `;
+  }
+
   // --- Cambio turno: scelgo il nuovo turno ---
   if (modalita === 'cambio') {
     const scelte = TURNI_SCEGLIBILI.map((codice) => `
@@ -169,6 +195,8 @@ function htmlModifica(info) {
         <button type="button" class="azione" data-azione="recupero">♻️<span>Recupero 7814</span></button>
         <button type="button" class="azione" data-azione="riposo7811">🛌<span>Riposo 7811</span></button>
         <button type="button" class="azione" data-azione="malattia">🤒<span>Malattia</span></button>
+        <button type="button" class="azione" data-azione="donazione">🩸<span>Donazione sangue</span></button>
+        <button type="button" class="azione" data-azione="studio">📚<span>Studio</span></button>
       </div>
       ${info.modifica ? `
         <button type="button" class="pulsante-secondario largo" data-azione="ripristina">
@@ -193,6 +221,12 @@ function htmlDettaglio(imp, giornate) {
     } else if (info.previsto === 'RISE') {
       note += '<p class="nota nota-modifica">🛌 Lavori su un RISE: maturi un riposo non goduto (7811)</p>';
     }
+  }
+  const g = giornate[giornoSelezionato];
+  if (g?.tipo === 'studio') {
+    const cosa = g.ruolo === 'esame' ? 'giorno della prova'
+      : `preparazione${g.dataProva ? ` per la prova del ${formatoLungo(g.dataProva)}` : ''}`;
+    note += `<p class="nota nota-modifica">📚 ${protezioneHtml(g.esame)} · ${cosa}</p>`;
   }
   if (info.uscitaAnticipata) note += '<p class="nota">Uscita anticipata: il giorno dopo c\'è la N</p>';
   if (info.iniziaGiornoPrima) note += '<p class="nota">Inizia alle 22:00 del giorno prima</p>';
@@ -400,6 +434,7 @@ function attivaPannelloModifica(contenitore) {
       const NOMI_LIBERI = {
         recupero: 'un recupero 7814', riposo7811: 'un riposo 7811',
         festSoppressa: 'una festività soppressa', recuperoOre: 'il monte ore',
+        donazione: 'il permesso per donazione', studio: 'il permesso studio',
       };
       if (NOMI_LIBERI[azione] && !giornoLavorativo(giornoSelezionato, leggiImpostazioni(), leggiGiornate())) {
         avviso('Giorno già libero',
@@ -413,6 +448,19 @@ function attivaPannelloModifica(contenitore) {
         segnaRiposo7811();
       } else if (azione === 'festSoppressa') {
         segnaFestSoppressa();
+      } else if (azione === 'donazione') {
+        const problema = problemaDonazione(giornoSelezionato);
+        if (problema) { avviso('Donazione troppo vicina', problema); return; }
+        modalita = null;
+        salvaGiornate([giornoSelezionato], { tipo: 'donazione' });
+      } else if (azione === 'salva-studio') {
+        const esame = contenitore.querySelector('#campo-esame').value.trim();
+        const ruolo = pulsante.dataset.ruolo;
+        const dataProva = ruolo === 'esame' ? giornoSelezionato : contenitore.querySelector('#campo-data-prova').value;
+        const problema = problemaStudio(giornoSelezionato, esame, ruolo, dataProva);
+        if (problema) { avviso('Permesso studio non possibile', problema); return; }
+        modalita = null;
+        salvaGiornate([giornoSelezionato], { tipo: 'studio', esame, ruolo, dataProva });
       } else if (azione === 'salva-recupero-ore') {
         const [h, m] = (contenitore.querySelector('#campo-ore-recupero').value || '0:0').split(':').map(Number);
         const minuti = h * 60 + m;
@@ -425,7 +473,7 @@ function attivaPannelloModifica(contenitore) {
         }
         modalita = null;
         salvaGiornate([giornoSelezionato], { tipo: 'recuperoOre', minuti });
-      } else if (azione === 'ferie' || azione === 'malattia' || azione === 'cambio' || azione === 'recuperoOre') {
+      } else if (azione === 'ferie' || azione === 'malattia' || azione === 'cambio' || azione === 'recuperoOre' || azione === 'studio') {
         modalita = azione;          // apro il pannello giusto
         disegnaCalendario();
       } else if (azione === 'annulla') {
@@ -495,6 +543,8 @@ export function disegnaCalendario() {
       <span><i class="chip-turno chip-mini turno-ro"></i>Recupero ore</span>
       <span><i class="chip-turno chip-mini turno-fs"></i>Festività soppressa</span>
       <span><i class="chip-turno chip-mini turno-rng"></i>Riposo 7811</span>
+      <span><i class="chip-turno chip-mini turno-don"></i>Donazione sangue</span>
+      <span><i class="chip-turno chip-mini turno-stu"></i>Studio</span>
       <span><i class="chip-mini segno-reperibile"></i>Reperibile (non P)</span>
       <span><i class="chip-mini segno-modificato"></i>Modificato</span>
     </div>

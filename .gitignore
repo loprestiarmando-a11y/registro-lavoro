@@ -5,3 +5,7 @@
 
 # script e guida per i codici: restano solo sul tuo PC
 strumenti/
+
+# Napkin e Graphify (note e grafo locali, non vanno pubblicati)
+.claude/napkin.md
+graphify-out/

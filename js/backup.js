@@ -185,6 +185,8 @@ const NOMI_GIORNATA = {
   recuperoOre: 'Recupero ore (monte ore)',
   festSoppressa: 'Festività soppressa',
   riposo7811: 'Riposo non goduto (7811)',
+  donazione: 'Donazione sangue',
+  studio: 'Permesso studio',
   cambio: 'Cambio turno',
 };
 

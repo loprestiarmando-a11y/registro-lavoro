@@ -810,6 +810,8 @@ button {
 .saldo-ferie { font-size: 1.8rem; font-weight: 800; color: #22d3ee; margin: 4px 0; }
 .turno-ro { --colore-turno: #a78bfa; --testo-turno: #1e1033; }
 .turno-fs { --colore-turno: #2dd4bf; --testo-turno: #042f2e; }
+.turno-don { --colore-turno: #f87171; --testo-turno: #450a0a; }
+.turno-stu { --colore-turno: #60a5fa; --testo-turno: #0b1f3a; }
 .saldo-fs { font-size: 1.8rem; font-weight: 800; color: #2dd4bf; margin: 4px 0; }
 
 /* Straordinario nel modulo: orari e totale ore */
