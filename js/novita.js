@@ -13,7 +13,7 @@ import { utenteCorrente } from './accesso.js';
 
 export const NOVITA = [
   {
-    versione: '2.14',
+    versione: '2.15',
     elenco: [
       '🩸 Donazione sangue: Calendario → tocca il giorno → "Donazione sangue". Tra una donazione e l’altra devono passare almeno 2 mesi.',
       '📚 Permesso studio (università): Calendario → tocca il giorno → "Studio", scrivi l’esame e scegli "Giorno della prova" o "Preparazione" (per la preparazione scrivi anche la data della prova). Per ogni esame hai 1 giorno per ogni prova e, una sola volta, i 2 giorni subito prima della prova per la preparazione (esame il 21 → 19 e 20). Nei giorni di riposo non si segna niente.',
