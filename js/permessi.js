@@ -3,13 +3,13 @@
    - Donazione sangue: tra una donazione e l'altra almeno 2 mesi
    - Studio (università), per ogni esame:
        · giorno d'esame: uno per ogni prova (scritto, orale, ritentativi)
-       · preparazione: 2 giorni in tutto per quell'esame, prima della
-         data della prova (non tornano se rifai l'esame)
+       · preparazione: i 2 giorni subito prima della prova (esame il 21
+         → 19 e 20), una sola volta per esame (non tornano se lo rifai)
        · nei giorni di riposo non si segna niente (si è già a casa)
    ========================================================= */
 
 import { leggiGiornate } from './storage.js';
-import { daISO, aISO, formatoLungo } from './date.js';
+import { daISO, aISO, formatoLungo, giorniTra } from './date.js';
 
 /** La data spostata di qualche mese (es. 20/12/2026 + 2 = 20/02/2027) */
 function piuMesi(iso, mesi) {
@@ -61,8 +61,11 @@ export function problemaStudio(iso, esame, ruolo, dataProva) {
   if (preparazioni.length >= 2) {
     return `Per "${esame.trim()}" hai già usato i 2 giorni di preparazione: se rifai l'esame o ha più parti, ti spetta solo il giorno della prova.`;
   }
-  if (!dataProva || dataProva <= iso) {
-    return 'Scrivi la data della prova: la preparazione va nei giorni che vengono prima.';
+  if (!dataProva) return 'Scrivi la data della prova.';
+  // Solo i 2 giorni attaccati alla prova (esame il 21 → 19 e 20)
+  const prima = giorniTra(iso, dataProva);
+  if (prima < 1 || prima > 2) {
+    return 'La preparazione vale solo nei 2 giorni subito prima della prova (esempio: esame il 21 → preparazione il 19 e il 20).';
   }
   return null;
 }

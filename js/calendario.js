@@ -139,7 +139,7 @@ function htmlModifica(info) {
     return `
       <div class="pannello-modifica">
         <p class="etichetta">📚 Permesso studio</p>
-        <p class="testo-aiuto">Per ogni esame: 1 giorno per ogni prova (scritto, orale, o se lo rifai) e 2 giorni di preparazione in tutto, prima della prova. Se rifai l'esame la preparazione non torna. Nei giorni di riposo non serve segnare niente.</p>
+        <p class="testo-aiuto">Per ogni esame: 1 giorno per ogni prova (scritto, orale, o se lo rifai) e i 2 giorni subito prima di una prova per la preparazione (esame il 21 → 19 e 20), una sola volta. Se rifai l'esame la preparazione non torna. Nei giorni di riposo non serve segnare niente.</p>
         <label class="campo">
           <span>Esame</span>
           <input type="text" id="campo-esame" list="lista-esami" placeholder="Es. Analisi 1" autocomplete="off">
@@ -147,7 +147,7 @@ function htmlModifica(info) {
         </label>
         <label class="campo">
           <span>Data della prova (solo per la preparazione)</span>
-          <input type="date" id="campo-data-prova" min="${aggiungiGiorni(info.data, 1)}">
+          <input type="date" id="campo-data-prova" min="${aggiungiGiorni(info.data, 1)}" max="${aggiungiGiorni(info.data, 2)}">
         </label>
         <div class="riga-pulsanti">
           <button type="button" class="pulsante-primario" data-azione="salva-studio" data-ruolo="esame">Giorno della prova</button>
