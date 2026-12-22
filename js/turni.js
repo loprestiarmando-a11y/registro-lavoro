@@ -41,7 +41,7 @@ export const TIPI_TURNO = {
   RECUPERO_ORE: { sigla: 'RO', nome: 'Recupero ore', classe: 'turno-ro', assenza: true },
   FEST_SOPPRESSA: { sigla: 'FS', nome: 'Festività soppressa', classe: 'turno-fs', assenza: true },
   // Giorno libero che usa un riposo non goduto (7811)
-  RIPOSO_7811: { sigla: '7811', nome: 'Riposo non goduto', classe: 'turno-rng', assenza: true },
+  RIPOSO_7811: { sigla: 'RNG', nome: 'Riposo non goduto', classe: 'turno-rng', assenza: true },
   DONAZIONE: { sigla: 'DON', nome: 'Donazione sangue', classe: 'turno-don', assenza: true },
   STUDIO: { sigla: 'STU', nome: 'Permesso studio', classe: 'turno-stu', assenza: true },
 };
@@ -227,10 +227,10 @@ export function testoOrario(info) {
   if (info.riposo) return 'Giornata di riposo';
   if (info.codice === 'FERIE') return 'Giornata di ferie';
   if (info.codice === 'MALATTIA') return 'Giornata di malattia';
-  if (info.codice === 'RECUPERO') return 'Riposo recuperato (7814)';
+  if (info.codice === 'RECUPERO') return 'Recupero festività';
   if (info.codice === 'RECUPERO_ORE') return 'Recupero ore di straordinario';
   if (info.codice === 'FEST_SOPPRESSA') return 'Permesso per festività soppressa';
-  if (info.codice === 'RIPOSO_7811') return 'Riposo non goduto recuperato (7811)';
+  if (info.codice === 'RIPOSO_7811') return 'Riposo non goduto recuperato';
   if (info.codice === 'DONAZIONE') return 'Permesso per donazione sangue';
   if (info.codice === 'STUDIO') return 'Permesso studio (università)';
   return `${info.inizio} – ${info.fine}`;

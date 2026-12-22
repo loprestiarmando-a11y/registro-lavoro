@@ -96,5 +96,5 @@ export function htmlRiquadroRiposiNonGoduti() {
   if (r.residui < 0) righe.push({ avviso: true, testo: `Ne hai segnati ${-r.residui} in più di quelli che hai: controlla il calendario` });
   if (r.programmati) righe.push({ testo: `+ ${r.programmati} da cambi turno già segnati nei prossimi giorni` });
   righe.push({ testo: `Non scadono mai.${r.iniziali ? ` Già tuoi ${r.iniziali},` : ''} maturati con l'app ${r.maturati.length}${ultimo ? ` (ultimo il ${formatoLungo(ultimo)})` : ''}, usati ${r.usati.length}` });
-  return htmlRigaSaldo({ icona: '🛌', nome: 'Riposi 7811', valore: Math.max(0, r.residui), righe });
+  return htmlRigaSaldo({ icona: '🛌', nome: 'Riposi non goduti', valore: Math.max(0, r.residui), righe });
 }
