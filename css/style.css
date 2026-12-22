@@ -695,6 +695,15 @@ button {
   border: 1px solid var(--bordo);
 }
 
+/* Pulsante fatto con <label> (scelta file PDF della busta) */
+.carica-pdf {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8px;
+  cursor: pointer;
+}
+
 .largo {
   width: 100%;
 }
