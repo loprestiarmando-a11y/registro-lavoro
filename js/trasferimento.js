@@ -15,7 +15,7 @@ import { avviso } from './dialogo.js';
 // Indirizzo della nuova app: vuoto = riquadro spento
 export const NUOVO_INDIRIZZO = 'https://registro-lavoro.registro-lavoro-turni.workers.dev';
 // false = il riquadro lo vede solo Armando (per provarlo); true = tutti i colleghi
-const PER_TUTTI = false;
+const PER_TUTTI = true;
 
 // Lettere e numeri facili da leggere (niente 0/O, 1/I/L)
 const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
