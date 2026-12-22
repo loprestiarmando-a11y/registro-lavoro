@@ -83,6 +83,25 @@ button {
   letter-spacing: -0.02em;
 }
 
+/* A destra in alto: squadra e rotellina delle Impostazioni */
+.intestazione-destra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-pulsante.pulsante-ingranaggio {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--sfondo-card-alto);
+  border: 1px solid var(--bordo);
+}
+
+.nav-pulsante.pulsante-ingranaggio svg { width: 22px; height: 22px; }
+.nav-pulsante.pulsante-ingranaggio.attivo svg { transform: none; }
+
 .badge-squadra {
   font-size: 0.85rem;
   font-weight: 600;
@@ -200,7 +219,7 @@ button {
 
 .nav-pulsante {
   flex: 1;
-  min-width: 0;   /* 6 schede: si stringono senza uscire dallo schermo */
+  min-width: 0;   /* le schede si stringono senza uscire dallo schermo */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -693,6 +712,15 @@ button {
 .pulsante-secondario {
   background: var(--sfondo-card-alto);
   border: 1px solid var(--bordo);
+}
+
+/* Pulsante fatto con <label> (scelta file PDF della busta) */
+.carica-pdf {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8px;
+  cursor: pointer;
 }
 
 .largo {
@@ -1435,66 +1463,45 @@ body.foglio-aperto {
   padding: 10px 12px;
 }
 
-.griglia-tile {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+.riepilogo-gruppo {
+  padding: 14px 16px 6px;
 }
 
-/* Riquadro con un numero: il colore è solo sulla barretta a sinistra,
-   numeri e testi restano bianchi/grigi per essere leggibili */
-.tile {
-  position: relative;
-  overflow: hidden;
-  padding: 14px 14px 14px 18px;
-  border-radius: 16px;
-  background: var(--sfondo-card);
-  border: 1px solid var(--bordo);
-}
-
-.tile::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 12px;
-  bottom: 12px;
-  width: 4px;
-  border-radius: 0 4px 4px 0;
-  background: var(--colore-tile, var(--accento));
-}
-
-.tile-trasferta { --colore-tile: var(--accento-chiaro); }
-.tile-indennita { --colore-tile: #2dd4bf; }
-.tile-mansioni  { --colore-tile: #fb923c; }
-.tile-totale    { --colore-tile: var(--testo-secondario); }
-.tile-rep       { --colore-tile: var(--turno-p); }
-.tile-chiamate  { --colore-tile: var(--turno-p); }
-.tile-disp      { --colore-tile: #34d399; }
-.tile-stra      { --colore-tile: #a78bfa; }
-.tile-ferie     { --colore-tile: #22d3ee; }
-.tile-malattia  { --colore-tile: #a855f7; }
-
-.tile-titolo {
+/* Riepilogo: una riga per voce, numero allineato a destra */
+.riepilogo-voce {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.8rem;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--bordo);
+}
+
+.rv-testo { flex: 1; min-width: 0; }
+
+.rv-nome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-weight: 600;
-  color: var(--testo-secondario);
-  line-height: 1.25;
 }
 
-.tile-icona {
-  font-size: 1rem;
-}
+.rv-icona { font-size: 0.9rem; }
 
-.tile-valore {
-  margin-top: 6px;
-  font-size: 2.1rem;
+.rv-valore {
+  font-size: 1.6rem;
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.riepilogo-voce .tile-giorni { margin-top: 3px; }
+
+.riepilogo-zero {
+  padding: 0 4px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--testo-secondario);
 }
 
 .tile-unita {
@@ -1878,12 +1885,6 @@ body.bloccato {
 
 /* Giornata di recupero (REC): rosa */
 .turno-rec { --colore-turno: #f472b6; --testo-turno: #3b0a24; }
-.tile-rec  { --colore-tile: #f472b6; }
-.tile-fs   { --colore-tile: #2dd4bf; }
-.tile-ro   { --colore-tile: #a78bfa; }
-.tile-rng  { --colore-tile: #fb923c; }
-.tile-don  { --colore-tile: #f87171; }
-.tile-stu  { --colore-tile: #60a5fa; }
 
 /* P con la reperibilità ceduta: chip più spento */
 .cal-giorno.rep-ceduta .chip-turno {
@@ -2058,7 +2059,6 @@ body.bloccato {
    Versione 2.05 – Corso / formazione
    ========================================================= */
 .tipo-formazione { background: rgba(129, 140, 248, 0.18); color: #a5b4fc; }
-.tile-formazione { --colore-tile: #818cf8; }
 
 /* Ora i tipi sono 3: Trasferta, Indennità, Corso */
 .scelta-tipo-griglia {
