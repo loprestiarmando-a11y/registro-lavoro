@@ -183,7 +183,7 @@ export function htmlImpostazioniFerie() {
   const extraAnno = f.soppresseUsateExtra?.anno === anno ? f.soppresseUsateExtra.giorni : 0;
   return `
     <div class="card" id="sezione-ferie">
-      <p class="etichetta">Monte ore, ferie, festività soppresse e riposi</p>
+      <p class="etichetta">🌴 Monte ore, ferie, festività soppresse e riposi</p>
       <p class="testo-aiuto">
         Scrivi da dove parti: l'app poi aggiorna tutto da sola con quello che segni.
       </p>

@@ -8,7 +8,7 @@
 import { leggiImpostazioni, chiediSpazioPersistente } from './storage.js';
 import { disegnaHome } from './home.js';
 import { disegnaCalendario } from './calendario.js';
-import { disegnaImpostazioni } from './impostazioni.js';
+import { disegnaImpostazioni, apriSezione } from './impostazioni.js';
 import { disegnaStorico } from './storico.js';
 import { disegnaRiepilogo } from './riepilogo.js';
 import { disegnaBusta } from './bustapaga-vista.js';
@@ -75,7 +75,7 @@ function aggiornaTutto() {
 window.addEventListener('vai-a-schermata', (evento) => {
   mostraSchermata(evento.detail);
   if (evento.detail === 'schermata-impostazioni') {
-    document.getElementById('sezione-backup').scrollIntoView({ behavior: 'smooth' });
+    apriSezione('sezione-backup');
   }
 });
 

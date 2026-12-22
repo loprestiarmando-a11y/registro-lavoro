@@ -54,7 +54,7 @@ function htmlVariazioni(imp) {
 
   return `
     <div class="card" id="sezione-salto-riga">
-      <p class="etichetta">Salto di riga</p>
+      <p class="etichetta">↕️ Salto di riga</p>
       <p class="testo-aiuto">
         Quando la rotazione salta una riga (es. una volta l'anno), indica da che giorno
         e quale riga usi. Vale da quel giorno in poi: i giorni passati non cambiano.
@@ -159,7 +159,7 @@ function htmlTabellaNormale(imp) {
 
   return `
     <div class="card" id="sezione-tabella">
-      <p class="etichetta">Tabella dei turni</p>
+      <p class="etichetta">📋 Tabella dei turni</p>
       <p class="testo-aiuto piccolo">Tabella di oggi · ${origine}</p>
       ${htmlGrigliaTabella(tabellaInVigore(oggi, imp), false)}
       ${elenco ? `<div class="elenco-tabelle">${elenco}</div>` : ''}
@@ -193,7 +193,7 @@ function htmlTabellaBozza(imp) {
 
   return `
     <div class="card card-bozza" id="sezione-tabella">
-      <p class="etichetta">Nuova tabella dei turni</p>
+      <p class="etichetta">📋 Nuova tabella dei turni</p>
 
       <label class="campo">
         <span>Valida dal giorno</span>

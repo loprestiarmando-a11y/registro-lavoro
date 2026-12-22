@@ -132,6 +132,19 @@ button {
     var(--sfondo-card);
 }
 
+/* Impostazioni: ogni riquadro si apre toccando il titolo (vedi impostazioni.js) */
+#contenuto-impostazioni .card.piega > .etichetta:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 0;
+  cursor: pointer;
+}
+#contenuto-impostazioni .card.piega > .etichetta:first-child::after { content: '▾'; transition: transform 0.2s; }
+#contenuto-impostazioni .card.piega.aperta > .etichetta:first-child { margin-bottom: 8px; }
+#contenuto-impostazioni .card.piega.aperta > .etichetta:first-child::after { transform: rotate(180deg); }
+#contenuto-impostazioni .card.piega:not(.aperta) > :not(:first-child) { display: none; }
+
 .etichetta {
   font-size: 0.8rem;
   font-weight: 600;

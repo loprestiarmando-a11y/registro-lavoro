@@ -15,6 +15,7 @@ import { leggiPdfBusta } from './lettorebusta.js';
 import { datiDaBustaLetta, proposteDaBusta } from './bustavera.js';
 import { salvaDatiFerie } from './ferie.js';
 import { avviso, chiediConferma } from './dialogo.js';
+import { apriSezione } from './impostazioni.js';
 
 /** 1234.5 → "1.234,50 €" */
 export function euro(n) {
@@ -424,7 +425,7 @@ function attivaPrevisioneBusta(contenitore) {
   if (pulsante) {
     pulsante.addEventListener('click', () => {
       window.dispatchEvent(new CustomEvent('vai-a-schermata', { detail: 'schermata-impostazioni' }));
-      setTimeout(() => document.getElementById('sezione-busta')?.scrollIntoView({ behavior: 'smooth' }), 50);
+      setTimeout(() => apriSezione('sezione-busta'), 50);
     });
   }
 }
@@ -455,7 +456,7 @@ export function htmlImpostazioniBusta() {
 
   return `
     <div class="card" id="sezione-busta">
-      <p class="etichetta">Busta paga (previsione)</p>
+      <p class="etichetta">💶 Busta paga (previsione)</p>
       <p class="testo-aiuto">
         Copia i valori dalla tua ultima busta. Restano solo su questo telefono.
         La previsione la trovi nella scheda <b>Busta</b>.
