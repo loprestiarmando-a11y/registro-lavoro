@@ -9,6 +9,22 @@
 import { SCHEMA_PREDEFINITO, DATA_RIFERIMENTO } from './turni.js';
 
 // Nome con cui i dati vengono salvati nel browser
+/**
+ * Legge un dato salvato. Se è rovinato (es. telefono spento mentre salvava)
+ * l'app si apre lo stesso: parto da vuoto e tengo una copia di quello rovinato.
+ */
+function leggiJSON(testo, vuoto) {
+  if (!testo) return vuoto;
+  try {
+    return JSON.parse(testo);
+  } catch {
+    // Una sola copia (questa funzione viene chiamata spesso): basta per recuperarlo a mano
+    if (!localStorage.getItem('registroLavoro.copiaRovinata')) localStorage.setItem('registroLavoro.copiaRovinata', testo);
+    console.warn('Dato salvato rovinato: ne ho tenuto una copia e riparto da vuoto');
+    return vuoto;
+  }
+}
+
 const CHIAVE_IMPOSTAZIONI = 'registroLavoro.impostazioni';
 
 /** Le impostazioni di partenza, la prima volta che apri l'app */
@@ -26,7 +42,7 @@ function impostazioniPredefinite() {
 /** Legge le impostazioni salvate (o quelle di partenza) */
 export function leggiImpostazioni() {
   const testo = localStorage.getItem(CHIAVE_IMPOSTAZIONI);
-  const salvate = testo ? JSON.parse(testo) : {};
+  const salvate = leggiJSON(testo, {});
   // Unisco: i valori salvati hanno la precedenza su quelli di partenza
   return { ...impostazioniPredefinite(), ...salvate };
 }
@@ -52,7 +68,7 @@ const CHIAVE_GIORNATE = 'registroLavoro.giornate';
 /** Legge tutte le giornate speciali */
 export function leggiGiornate() {
   const testo = localStorage.getItem(CHIAVE_GIORNATE);
-  return testo ? JSON.parse(testo) : {};
+  return leggiJSON(testo, {});
 }
 
 /**
@@ -82,7 +98,7 @@ const CHIAVE_CAMBI_REP = 'registroLavoro.cambiReperibilita';
 /** Legge tutti i cambi di reperibilità */
 export function leggiCambiReperibilita() {
   const testo = localStorage.getItem(CHIAVE_CAMBI_REP);
-  return testo ? JSON.parse(testo) : {};
+  return leggiJSON(testo, {});
 }
 
 /**
@@ -113,7 +129,7 @@ const CHIAVE_INTERVENTI = 'registroLavoro.interventi';
 /** Legge tutti gli interventi */
 export function leggiInterventi() {
   const testo = localStorage.getItem(CHIAVE_INTERVENTI);
-  return testo ? JSON.parse(testo) : [];
+  return leggiJSON(testo, []);
 }
 
 function scriviInterventi(elenco) {
@@ -143,7 +159,7 @@ const CHIAVE_BUSTE_REALI = 'registroLavoro.busteReali';
 
 export function leggiBusteReali() {
   const testo = localStorage.getItem(CHIAVE_BUSTE_REALI);
-  return testo ? JSON.parse(testo) : {};
+  return leggiJSON(testo, {});
 }
 
 /** Salva (o cancella, con dati = null) la busta vera di un mese "AAAA-MM" */

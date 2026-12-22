@@ -445,7 +445,8 @@ function campoNumero(nome, etichetta, valore, aiuto = '', passo = '0.01') {
 }
 
 function opzioniLivelli(scelto, conVuoto) {
-  return (conVuoto ? '<option value="">—</option>' : '<option value="" disabled>Scegli…</option>')
+  // Senza livello scelto resta selezionato "Scegli…": altrimenti il telefono mostrerebbe Q1 e lo salverebbe
+  return (conVuoto ? '<option value="">—</option>' : `<option value="" disabled ${scelto ? '' : 'selected'}>Scegli…</option>`)
     + LIVELLI.map((l) => `<option value="${l}" ${l === scelto ? 'selected' : ''}>${l}</option>`).join('');
 }
 
