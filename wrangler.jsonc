@@ -12,6 +12,10 @@
   },
   "vars": {
     "URL_SERVIZIO": "https://registro-lavoro-accesso.registro-lavoro-turni.workers.dev"
-  }
+  },
+  // Collegamento diretto con il servizio dei codici (via internet non si può)
+  "services": [
+    { "binding": "SERVIZIO", "service": "registro-lavoro-accesso" }
+  ]
   // Il segreto PORTA_SEGRETO si imposta su Cloudflare, non qui
 }

@@ -81,7 +81,10 @@ function intestazioneBiglietto(valore, giorni) {
 /** Chiede al servizio se il telefono è ancora autorizzato: 'si', 'no' o 'forse' (servizio irraggiungibile) */
 async function controllaTelefono(env, url, { hash, chiave }) {
   try {
-    const r = await fetch(`${env.URL_SERVIZIO}/controlla`, {
+    // Collegamento diretto con il servizio (SERVIZIO): due Worker dello stesso
+    // account non possono chiamarsi via internet
+    const chiama = env.SERVIZIO ? (u, o) => env.SERVIZIO.fetch(u, o) : fetch;
+    const r = await chiama(`${env.URL_SERVIZIO}/controlla`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Origin: url.origin },
       body: JSON.stringify({ hash, chiave }),

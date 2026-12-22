@@ -405,7 +405,10 @@ async function leggiCodici(env, fresco = false) {
   if (!fresco && codiciInMemoria && Date.now() - codiciLettiAlle < 5 * 60 * 1000) return codiciInMemoria;
   // Sul sito nuovo codici.js è dietro il portinaio: mi presento con la parola d'ordine
   const intestazioni = env.PORTA_SEGRETO ? { 'X-Servizio': env.PORTA_SEGRETO } : {};
-  const risposta = await fetch(`${env.URL_CODICI}?t=${Date.now()}`, { headers: intestazioni, cf: { cacheTtl: 0 } });
+  // Se c'è il collegamento diretto con il sito nuovo (SITO) uso quello:
+  // due Worker dello stesso account non possono chiamarsi via internet
+  const scarica = env.SITO ? (u, o) => env.SITO.fetch(u, o) : fetch;
+  const risposta = await scarica(`${env.URL_CODICI}?t=${Date.now()}`, { headers: intestazioni, cf: { cacheTtl: 0 } });
   if (!risposta.ok) throw new ErroreRisposta(503, 'servizio', 'Elenco dei codici non raggiungibile, riprova più tardi.');
   const testo = await risposta.text();
   const trovati = [...testo.matchAll(/nome:\s*'([^']*)'\s*,\s*hash:\s*'([0-9a-f]{64})'/g)]
