@@ -122,12 +122,15 @@ function attivaCambiSquadra(contenitore) {
     const imp = leggiImpostazioni();
     const dal = e.currentTarget.dataset.annullaCambio;
     const cambio = (imp.cambiSquadra || []).find((c) => c.dal === dal);
+    if (!cambio) { disegnaImpostazioni(); return; }   // già annullato (doppio tocco)
     const ok = await chiediConferma('Annullare il cambio squadra?',
       `Dal ${formatoLungo(dal)} torni nella squadra ${cambio.prima}.`, 'Annulla cambio', false);
     if (!ok) return;
-    imp.cambiSquadra = imp.cambiSquadra.filter((c) => c.dal !== dal);
-    imp.squadra = cambio.prima;
-    salvaImpostazioni(imp);
+    const attuale = leggiImpostazioni();
+    if (!(attuale.cambiSquadra || []).some((c) => c.dal === dal)) return;
+    attuale.cambiSquadra = attuale.cambiSquadra.filter((c) => c.dal !== dal);
+    attuale.squadra = cambio.prima;
+    salvaImpostazioni(attuale);
   });
 }
 

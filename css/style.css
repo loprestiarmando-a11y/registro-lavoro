@@ -2111,3 +2111,9 @@ body.bloccato {
 #pannello-cambio-squadra[hidden] { display: none; }
 .riga-dispositivo { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; }
 .riga-dispositivo .pulsante-secondario { padding: 4px 10px; min-height: 0; font-size: 0.8rem; flex-shrink: 0; }
+
+/* ---- Passaggio alla nuova app ---- */
+.card-trasferimento { border-color: #3b82f6; }
+.passi-trasferimento { padding-left: 20px; margin: 8px 0 12px; }
+.passi-trasferimento li { margin: 4px 0; }
+.codice-trasferimento { font-size: 2rem; font-weight: 800; letter-spacing: 4px; text-align: center; color: #60a5fa; margin: 6px 0; }

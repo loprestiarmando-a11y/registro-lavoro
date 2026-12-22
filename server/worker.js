@@ -11,6 +11,8 @@
                  sbloccato da Armando, l'app richiede il codice.
    - /admin      pagina riservata di Armando (con password):
                  elenco dei colleghi e pulsante "Sblocca".
+   - /trasferimento/crea e /prendi  passaggio dei dati dall'app vecchia
+                 alla nuova, cifrati sul telefono (valgono 1 ora, una volta)
 
    Impostazioni del Worker (in Cloudflare):
    - KV collegato con il nome LEGAMI
@@ -18,6 +20,8 @@
    - variabile URL_CODICI (indirizzo di js/codici.js dell'app)
    - variabile ORIGINE_APP (es. https://loprestiarmando-a11y.github.io)
    - variabile ADMIN_NOME (chi gestisce i telefoni dall'app, es. Armando)
+   - variabile ORIGINE_VECCHIA (indirizzo dell'app su GitHub, per il contatore del passaggio)
+   - segreto PORTA_SEGRETO (parola d'ordine condivisa con il portinaio del sito nuovo)
 
    Il servizio NON vede né salva i dati dell'app (interventi, ferie…):
    salva solo, per ogni codice, quale telefono lo usa.
@@ -51,7 +55,9 @@ export default {
       const ip = richiesta.headers.get('CF-Connecting-IP') || 'sconosciuto';
 
       if (url.pathname === '/attiva') return json(await attiva(corpo, env, ip), 200, cors);
-      if (url.pathname === '/controlla') return json(await controlla(corpo, env), 200, cors);
+      if (url.pathname === '/controlla') return json(await controlla(corpo, env, origine), 200, cors);
+      if (url.pathname === '/trasferimento/crea') return json(await creaTrasferimento(corpo, env), 200, cors);
+      if (url.pathname === '/trasferimento/prendi') return json(await prendiTrasferimento(corpo, env, ip), 200, cors);
       if (url.pathname === '/admin/elenco') return json(await elenco(corpo, env, ip), 200, cors);
       if (url.pathname === '/admin/sblocca') return json(await sbloccaCodice(corpo, env, ip), 200, cors);
       if (url.pathname === '/admin/anomalie') return json(await elencoAnomalie(corpo, env, ip), 200, cors);
@@ -132,7 +138,7 @@ async function chiaveValida(legame, chiave) {
 }
 
 /** Controllo a ogni apertura: { hash, chiave } */
-async function controlla({ hash, chiave }, env) {
+async function controlla({ hash, chiave }, env, origine = '') {
   const collega = (await leggiCodici(env)).find((c) => c.hash === hash);
   if (!collega) throw new ErroreRisposta(403, 'tolto', 'Il tuo codice non è più attivo.');
   const legame = await leggiLegame(env, hash);
@@ -145,12 +151,58 @@ async function controlla({ hash, chiave }, env) {
     throw new ErroreRisposta(403, 'altroTelefono',
       'Questo codice è usato su un altro telefono. Chiedi ad Armando di sbloccarlo.');
   }
+  // Da quale app arriva il controllo: vecchia (GitHub) o nuova (portinaio)?
+  // Serve al contatore del passaggio. La prima volta sulla nuova lo segno subito.
+  const dove = !origine ? '' : origine === env.ORIGINE_VECCHIA ? 'vistoVecchia' : 'vistoNuova';
+  const primaVolta = dove && !legame[dove];   // prima volta su questa app: lo segno subito
   // Aggiorno "ultimo controllo" al massimo una volta l'ora (risparmio scritture)
-  if (Date.now() - Date.parse(legame.ultimoControllo || 0) > 3600 * 1000) {
+  if (primaVolta || Date.now() - Date.parse(legame.ultimoControllo || 0) > 3600 * 1000) {
     legame.ultimoControllo = new Date().toISOString();
+    if (dove) legame[dove] = legame.ultimoControllo;
     await env.LEGAMI.put(`legame:${hash}`, JSON.stringify(legame));
   }
   return { esito: 'ok', nome: collega.nome };
+}
+
+// ---------------------------------------------------------
+// TRASFERIMENTO DATI dall'app vecchia a quella nuova
+// Il telefono cifra i dati con il codice di trasferimento prima di inviarli:
+// qui arriva solo il pacchetto cifrato e l'impronta del codice (mai il codice).
+// Vale 1 ora e una volta sola.
+// ---------------------------------------------------------
+
+const MAX_PACCHETTO = 2 * 1024 * 1024;   // 2 MB bastano per anni di interventi
+
+/** L'app vecchia deposita i dati cifrati: { hash, chiave, id, pacchetto } */
+async function creaTrasferimento({ hash, chiave, id, pacchetto }, env) {
+  const legame = await leggiLegame(env, hash);
+  if (!legame || !(await chiaveValida(legame, chiave))) {
+    throw new ErroreRisposta(403, 'altroTelefono', 'Solo il telefono legato al tuo codice può trasferire i dati.');
+  }
+  if (!/^[0-9a-f]{64}$/.test(String(id || ''))) throw new ErroreRisposta(400, 'id', 'Codice di trasferimento non valido.');
+  const testo = JSON.stringify(pacchetto || {});
+  if (testo.length > MAX_PACCHETTO) throw new ErroreRisposta(413, 'grande', 'Troppi dati da trasferire: usa il backup.');
+  await env.LEGAMI.put(`trasferimento:${id}`, JSON.stringify({ hash, pacchetto }), { expirationTtl: 3600 });
+  return { esito: 'ok' };
+}
+
+/** L'app nuova prende i dati con l'impronta del codice: { id } */
+async function prendiTrasferimento({ id }, env, ip) {
+  await controllaTentativi(env, ip);
+  const testo = /^[0-9a-f]{64}$/.test(String(id || '')) ? await env.LEGAMI.get(`trasferimento:${id}`) : null;
+  if (!testo) {
+    await segnaTentativo(env, ip);
+    throw new ErroreRisposta(404, 'trasferimento', 'Codice di trasferimento sbagliato o scaduto (vale 1 ora).');
+  }
+  await env.LEGAMI.delete(`trasferimento:${id}`);   // una volta sola
+  const { hash, pacchetto } = JSON.parse(testo);
+  // Lo segno per il contatore del passaggio
+  const legame = await leggiLegame(env, hash);
+  if (legame) {
+    legame.trasferito = new Date().toISOString();
+    await env.LEGAMI.put(`legame:${hash}`, JSON.stringify(legame));
+  }
+  return { esito: 'ok', pacchetto };
 }
 
 // ---------------------------------------------------------
@@ -194,6 +246,10 @@ async function elenco(corpo, env, ip) {
       dispositivo: l ? [l.dispositivo, ...(l.altri || []).map((a) => a.dispositivo)].join(' + ') : '',
       attivato: l?.attivato || '',
       ultimoControllo: l?.ultimoControllo || '',
+      // Per il contatore del passaggio alla nuova app
+      vistoVecchia: l?.vistoVecchia || '',
+      vistoNuova: l?.vistoNuova || '',
+      trasferito: l?.trasferito || '',
     });
   }
   return { esito: 'ok', colleghi: righe };
@@ -347,7 +403,9 @@ let codiciInMemoria = null;
 let codiciLettiAlle = 0;
 async function leggiCodici(env, fresco = false) {
   if (!fresco && codiciInMemoria && Date.now() - codiciLettiAlle < 5 * 60 * 1000) return codiciInMemoria;
-  const risposta = await fetch(`${env.URL_CODICI}?t=${Date.now()}`, { cf: { cacheTtl: 0 } });
+  // Sul sito nuovo codici.js è dietro il portinaio: mi presento con la parola d'ordine
+  const intestazioni = env.PORTA_SEGRETO ? { 'X-Servizio': env.PORTA_SEGRETO } : {};
+  const risposta = await fetch(`${env.URL_CODICI}?t=${Date.now()}`, { headers: intestazioni, cf: { cacheTtl: 0 } });
   if (!risposta.ok) throw new ErroreRisposta(503, 'servizio', 'Elenco dei codici non raggiungibile, riprova più tardi.');
   const testo = await risposta.text();
   const trovati = [...testo.matchAll(/nome:\s*'([^']*)'\s*,\s*hash:\s*'([0-9a-f]{64})'/g)]

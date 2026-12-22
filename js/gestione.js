@@ -11,6 +11,7 @@
 import { credenzialiTelefono } from './accesso.js';
 import { chiediConferma, avviso } from './dialogo.js';
 import { protezioneHtml } from './utili.js';
+import { NUOVO_INDIRIZZO } from './trasferimento.js';
 
 // Chi vede la gestione (deve essere anche ADMIN_NOME nel servizio Cloudflare)
 export const ADMIN_NOME = 'Armando';
@@ -60,6 +61,30 @@ function testoAnomalia(a) {
 // =========================================================
 // IMPOSTAZIONI → GESTIONE TELEFONI
 // =========================================================
+
+/**
+ * Contatore del passaggio alla nuova app: chi è già passato e chi no.
+ * Passato = ha trasferito i dati oppure ha già aperto l'app nuova.
+ */
+function htmlPassaggio(colleghi) {
+  const stato = (c) => (c.trasferito || c.vistoNuova ? 'passato' : c.vistoVecchia ? 'vecchia' : 'mai');
+  const ordine = { vecchia: 0, mai: 1, passato: 2 };
+  const passati = colleghi.filter((c) => stato(c) === 'passato').length;
+  const tutti = passati === colleghi.length;
+  const righe = [...colleghi].sort((a, b) => ordine[stato(a)] - ordine[stato(b)]).map((c) => {
+    const s = stato(c);
+    const testo = s === 'passato'
+      ? `✅ Passato${c.trasferito ? ` (dati trasferiti il ${data(c.trasferito)})` : ''}`
+      : s === 'vecchia' ? `⏳ Ancora sulla vecchia · ultima volta ${data(c.vistoVecchia)}` : '○ Mai visto';
+    return `<p class="busta-dettaglio"><b>${protezioneHtml(c.nome)}</b>: ${testo}</p>`;
+  }).join('');
+  return `
+    <details class="spiegazione">
+      <summary>🚚 Passaggio alla nuova app · ${passati} su ${colleghi.length} passati</summary>
+      ${tutti ? '<p class="nota nota-festa">🎉 Sono passati tutti: puoi rendere privato il repository.</p>' : ''}
+      ${righe}
+    </details>`;
+}
 
 /** I dispositivi dell'amministratore, ognuno con "Togli" (tranne quello che stai usando) */
 function htmlMieiDispositivi(dispositivi) {
@@ -115,6 +140,7 @@ export async function attivaGestione(contenitore) {
           <p class="${a.quando > anomalie.visteFino ? 'nota nota-festa' : 'testo-aiuto'}">${data(a.quando)} · ${testoAnomalia(a)}</p>`).join('')}
         ${anomalie.nonViste ? '<button type="button" class="pulsante-secondario largo" data-anomalie-viste>✓ Segna come viste</button>' : ''}
       </details>` : '<p class="testo-aiuto">✅ Nessuna anomalia negli ultimi 90 giorni.</p>'}
+    ${NUOVO_INDIRIZZO ? htmlPassaggio(elenco.colleghi) : ''}
     <input type="search" class="campo-ricerca-gestione" placeholder="Cerca un collega…">
     <div class="elenco-gestione">
       ${elenco.colleghi.map((c) => `

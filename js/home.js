@@ -16,6 +16,7 @@ import { htmlRiquadroSaldoOre } from './saldoore.js';
 import { htmlRiquadroFerie, htmlRiquadroSoppresse } from './ferie.js';
 import { htmlRiquadroRiposiNonGoduti } from './cambiriposo.js';
 import { mostraAvvisoAnomalie } from './gestione.js';
+import { htmlRiquadroTrasferimento, attivaRiquadroTrasferimento } from './trasferimento.js';
 
 // Anomalie segnate come viste: tolgo l'avviso da Oggi
 window.addEventListener('anomalie-viste', () => disegnaHome());
@@ -118,6 +119,7 @@ export function disegnaHome() {
   if (domani.iniziaGiornoPrima) dettaglioDomani = 'Inizia stasera alle 22:00 → 05:36';
 
   contenitore.innerHTML = `
+    ${htmlRiquadroTrasferimento()}
     <div class="card turno-hero ${oggi.classe}">
       <p class="etichetta">Oggi · ${maiuscola(formatoLungo(oggi.data))}</p>
       <div class="hero-corpo">
@@ -154,4 +156,5 @@ export function disegnaHome() {
 
   // Solo per l'amministratore: avviso in cima se ci sono anomalie nuove con i codici
   mostraAvvisoAnomalie(contenitore);
+  attivaRiquadroTrasferimento(contenitore);
 }
