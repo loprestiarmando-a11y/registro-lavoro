@@ -10,6 +10,7 @@ import { leggiImpostazioni, leggiGiornate } from './storage.js';
 import { turnoDaSchema } from './turni.js';
 import { nomeFestivita } from './festivita.js';
 import { oggiISO, aggiungiGiorni, giorniTra, daISO, formatoLungo } from './date.js';
+import { htmlRigaSaldo } from './utili.js';
 
 export const GIORNI_VALIDITA = 90;
 // Quanto avanti guardo per mostrare i recuperi in arrivo
@@ -102,41 +103,22 @@ export function htmlRiquadroRecuperi() {
 
   if (daMostrare.length === 0 && giorniSenzaRecupero.length === 0) return '';
 
+  // Una frase per ogni recupero: arancione se scade presto o è scaduto
   const righe = daMostrare
     .sort((a, b) => a.scadenza.localeCompare(b.scadenza))
     .map((r) => {
       const mancano = giorniTra(oggi, r.scadenza);
-      let stato;
-      let classe = '';
-      if (r.stato === 'scaduto') {
-        stato = `scaduto il ${dataCorta(r.scadenza)}`;
-        classe = 'scaduto';
-      } else if (r.stato === 'in-arrivo') {
-        stato = `matura il ${dataCorta(r.origine)} · da usare entro il ${dataCorta(r.scadenza)}`;
-        classe = 'in-arrivo';
-      } else {
-        stato = `entro il ${dataCorta(r.scadenza)} · ${mancano === 0 ? 'scade oggi' : `mancano ${mancano} giorni`}`;
-        if (mancano <= GIORNI_URGENTE) classe = 'urgente';
-      }
-      return `
-        <li class="recupero ${classe}">
-          <span class="recupero-festa">${r.festa} <small>(${dataCorta(r.origine)})</small></span>
-          <span class="recupero-stato">${stato}</span>
-        </li>`;
-    }).join('');
-
-  const avvisoSenza = giorniSenzaRecupero.length
-    ? `<p class="nota nota-festa">Giorni REC senza un recupero valido: ${giorniSenzaRecupero.map(formatoLungo).join(', ')}</p>`
-    : '';
+      if (r.stato === 'scaduto') return { avviso: true, testo: `${r.festa}: scaduto il ${dataCorta(r.scadenza)}` };
+      if (r.stato === 'in-arrivo') return { testo: `${r.festa}: matura il ${dataCorta(r.origine)}, da usare entro il ${dataCorta(r.scadenza)}` };
+      return {
+        avviso: mancano <= GIORNI_URGENTE,
+        testo: `${r.festa}: entro il ${dataCorta(r.scadenza)} (${mancano === 0 ? 'scade oggi' : `mancano ${mancano} giorni`})`,
+      };
+    });
+  if (giorniSenzaRecupero.length) {
+    righe.push({ avviso: true, testo: `Giorni REC senza un recupero valido: ${giorniSenzaRecupero.map(formatoLungo).join(', ')}` });
+  }
 
   const aperti = recuperi.filter((r) => r.stato === 'aperto').length;
-
-  return `
-    <div class="card riquadro-recuperi">
-      <p class="etichetta">♻️ Recuperi festività (7814) · ${aperti} da usare</p>
-      <ul class="elenco-recuperi">${righe}</ul>
-      ${avvisoSenza}
-      <p class="testo-aiuto piccolo">Per usarne uno: Calendario → tocca il giorno → ♻️ Recupero 7814.</p>
-    </div>
-  `;
+  return htmlRigaSaldo({ icona: '♻️', nome: 'Recuperi 7814', valore: aperti, righe });
 }

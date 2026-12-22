@@ -8,7 +8,7 @@
 import { leggiImpostazioni, chiediSpazioPersistente } from './storage.js';
 import { disegnaHome } from './home.js';
 import { disegnaCalendario } from './calendario.js';
-import { disegnaImpostazioni, apriSezione } from './impostazioni.js';
+import { disegnaImpostazioni, apriSezione, applicaTema } from './impostazioni.js';
 import { disegnaStorico } from './storico.js';
 import { disegnaRiepilogo } from './riepilogo.js';
 import { disegnaBusta } from './bustapaga-vista.js';
@@ -83,6 +83,7 @@ window.addEventListener('vai-a-schermata', (evento) => {
 window.addEventListener('dati-aggiornati', aggiornaTutto);
 
 // ---- Avvio dell'app ----
+applicaTema();          // chiaro o scuro, prima di tutto il resto
 avviaServiceWorker();   // offline + aggiornamenti automatici (anche prima dell'accesso)
 
 // Prima il codice personale (o il dispositivo già riconosciuto), poi l'app

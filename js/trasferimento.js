@@ -77,8 +77,9 @@ export function htmlRiquadroTrasferimento() {
   if (!sonoNellAppVecchia()) return '';
   if (!PER_TUTTI && credenzialiTelefono()?.nome !== 'Armando') return '';
   return `
-    <div class="card card-trasferimento" id="riquadro-trasferimento">
-      <p class="promemoria-titolo">🚚 L'app si è spostata</p>
+    <details class="striscia-aperta" id="riquadro-trasferimento">
+      <summary class="striscia striscia-blu"><span>🚚 L'app si è spostata: trasferisci i dati</span><span aria-hidden="true">›</span></summary>
+      <div class="card card-trasferimento">
       <p class="testo-aiuto">La nuova app è più protetta. Porta i tuoi dati in 3 passi:</p>
       <ol class="testo-aiuto passi-trasferimento">
         <li>tocca <b>Trasferisci</b> e tieni a mente il codice (vale 1 ora);</li>
@@ -87,7 +88,8 @@ export function htmlRiquadroTrasferimento() {
       </ol>
       <div id="codice-trasferimento"></div>
       <button type="button" class="pulsante-primario largo" id="pulsante-trasferisci">🚚 Trasferisci</button>
-    </div>`;
+      </div>
+    </details>`;
 }
 
 export function attivaRiquadroTrasferimento(contenitore) {

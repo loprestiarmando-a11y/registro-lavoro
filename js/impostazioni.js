@@ -145,6 +145,18 @@ function htmlStatoBackup() {
   return `<p class="stato-backup ${colore}">● Ultimo backup: ${quando}</p>`;
 }
 
+// Tema: 'auto' segue il telefono (chiaro di giorno, scuro di sera), oppure 'chiaro' / 'scuro'
+const CHIAVE_TEMA = 'registroLavoro.tema';
+const telefonoChiaro = window.matchMedia('(prefers-color-scheme: light)');
+
+/** Mette il tema giusto sulla pagina (lo legge il CSS: data-tema="chiaro") */
+export function applicaTema() {
+  const scelta = localStorage.getItem(CHIAVE_TEMA) || 'auto';
+  const chiaro = scelta === 'chiaro' || (scelta === 'auto' && telefonoChiaro.matches);
+  document.documentElement.dataset.tema = chiaro ? 'chiaro' : 'scuro';
+}
+telefonoChiaro.addEventListener('change', applicaTema);
+
 // Titoli dei riquadri aperti: restano aperti anche quando la schermata si ridisegna
 const sezioniAperte = new Set();
 
@@ -265,6 +277,10 @@ export function disegnaImpostazioni() {
   `;
 
   attivaSezioniPieghevoli(contenitore);
+  contenitore.querySelector('#scelta-tema')?.addEventListener('change', (e) => {
+    localStorage.setItem(CHIAVE_TEMA, e.target.value);
+    applicaTema();
+  });
   attivaSceltaSquadra(contenitore);
   attivaCambiSquadra(contenitore);
   attivaBackup(contenitore);
@@ -341,6 +357,13 @@ function htmlSezioneApp() {
     <div class="card">
       <p class="etichetta">📱 App</p>
       <p id="versione-offline" class="riga-versione"></p>
+      <label class="campo">
+        <span>Tema</span>
+        <select id="scelta-tema" class="selettore">
+          ${[['auto', 'Come il telefono'], ['chiaro', 'Chiaro (per il sole)'], ['scuro', 'Scuro']].map(([v, t]) =>
+            `<option value="${v}" ${(localStorage.getItem(CHIAVE_TEMA) || 'auto') === v ? 'selected' : ''}>${t}</option>`).join('')}
+        </select>
+      </label>
       ${installazione}
       ${utente ? `
         <div class="riga-accesso">
