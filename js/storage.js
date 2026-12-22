@@ -18,6 +18,7 @@ function impostazioniPredefinite() {
     dataRiferimento: DATA_RIFERIMENTO,           // lunedì della tabella
     schema: structuredClone(SCHEMA_PREDEFINITO), // copia della tabella
     variazioni: [],                              // salti di riga, ognuno valido "dal" giorno X
+    cambiSquadra: [],                            // cambi squadra { dal, prima, squadra }: valgono dal giorno "dal"
     tabelle: [],                                 // tabelle nuove, ognuna valida "dal" giorno X
   };
 }

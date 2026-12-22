@@ -57,21 +57,48 @@ export const TURNI_SCEGLIBILI = ['M', 'P', 'N', 'G', 'RISE', 'RGLS'];
 function indiceRiga(iso, imp) {
   // Settimane intere passate dalla data di riferimento (negative se prima)
   let settimane = Math.floor(giorniTra(imp.dataRiferimento, iso) / 7);
-  let indice = SQUADRE.indexOf(imp.squadra) + settimane;
+  let indice = SQUADRE.indexOf(squadraDiPartenza(imp)) + settimane;
 
-  // Variazioni ("dal giorno X uso la riga Y"): vale l'ultima già iniziata.
-  // Valgono SOLO dal giorno X in poi: i giorni prima restano come erano.
-  // Le settimane si contano comunque dal lunedì di quella settimana.
-  const variazioni = [...(imp.variazioni || [])].sort((a, b) => a.dal.localeCompare(b.dal));
-  for (const v of variazioni) {
-    if (v.dal <= iso) {
-      settimane = Math.floor(giorniTra(lunediDi(v.dal), iso) / 7);
-      indice = SQUADRE.indexOf(v.riga) + settimane;
+  // Salti di riga ("dal giorno X uso la riga Y") e cambi squadra ("dal giorno X
+  // passo alla squadra Z"): vale l'ultimo già iniziato, SOLO dal giorno X in poi.
+  // I giorni prima restano come erano.
+  const eventi = [
+    ...(imp.variazioni || []).map((v) => ({ dal: v.dal, riga: v.riga })),
+    ...(imp.cambiSquadra || []).map((c) => ({ dal: c.dal, squadra: c.squadra })),
+  ].sort((a, b) => a.dal.localeCompare(b.dal));
+  for (const e of eventi) {
+    if (e.dal > iso) break;
+    if (e.riga) {
+      // Le settimane si contano dal lunedì della settimana del salto
+      settimane = Math.floor(giorniTra(lunediDi(e.dal), iso) / 7);
+      indice = SQUADRE.indexOf(e.riga) + settimane;
+    } else {
+      // Squadra nuova: la sua riga normale di quel giorno
+      settimane = Math.floor(giorniTra(imp.dataRiferimento, iso) / 7);
+      indice = SQUADRE.indexOf(e.squadra) + settimane;
     }
   }
 
   // Il "% 4" fa ripartire il conto da A dopo D (anche con numeri negativi)
   return ((indice % 4) + 4) % 4;
+}
+
+/**
+ * La squadra prima di qualsiasi cambio. imp.squadra è l'ultima squadra scelta;
+ * se ci sono cambi squadra, quella di partenza è salvata nel primo cambio.
+ */
+function squadraDiPartenza(imp) {
+  const cambi = [...(imp.cambiSquadra || [])].sort((a, b) => a.dal.localeCompare(b.dal));
+  return cambi.length ? cambi[0].prima : imp.squadra;
+}
+
+/** La squadra in quella data (tiene conto dei cambi squadra) */
+export function squadraIl(iso, imp) {
+  let squadra = squadraDiPartenza(imp);
+  for (const c of [...(imp.cambiSquadra || [])].sort((a, b) => a.dal.localeCompare(b.dal))) {
+    if (c.dal <= iso) squadra = c.squadra;
+  }
+  return squadra;
 }
 
 /** La lettera della riga che usi in quella data (es. "B") */

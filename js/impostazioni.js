@@ -4,7 +4,7 @@
    Più avanti: schema turni, salto di riga, backup.
    ========================================================= */
 
-import { SQUADRE } from './turni.js';
+import { SQUADRE, squadraIl } from './turni.js';
 import { leggiImpostazioni, salvaImpostazioni } from './storage.js';
 import {
   esportaJSON, condividiJSON, esportaCSV, esportaGiornateCSV, importaJSON,
@@ -16,7 +16,7 @@ import { scaricaFile } from './backup.js';
 import { avviso, chiediConferma } from './dialogo.js';
 import { utenteCorrente, esci } from './accesso.js';
 import { protezioneHtml } from './utili.js';
-import { oggiISO } from './date.js';
+import { oggiISO, formatoLungo } from './date.js';
 import { htmlImpostazioniBusta, attivaImpostazioniBusta } from './bustapaga-vista.js';
 import { htmlImpostazioniFerie, attivaImpostazioniFerie } from './ferie.js';
 import { htmlImpostazioniGestione, attivaGestione } from './gestione.js';
@@ -42,12 +42,99 @@ export function htmlSceltaSquadra(squadraAttuale) {
  * quando ne tocchi uno, la squadra viene salvata.
  */
 export function attivaSceltaSquadra(contenitore) {
-  contenitore.querySelectorAll('.pulsante-squadra').forEach((pulsante) => {
+  contenitore.querySelectorAll('.griglia-squadre .pulsante-squadra').forEach((pulsante) => {
     pulsante.addEventListener('click', () => {
       const imp = leggiImpostazioni();
-      imp.squadra = pulsante.dataset.squadra;
-      salvaImpostazioni(imp); // tutta l'app si aggiorna da sola
+      const nuova = pulsante.dataset.squadra;
+      const pannello = contenitore.querySelector('#pannello-cambio-squadra');
+      // Prima scelta (o schermata Oggi): salvo e basta
+      if (!imp.squadra || !pannello) {
+        imp.squadra = nuova;
+        salvaImpostazioni(imp); // tutta l'app si aggiorna da sola
+        return;
+      }
+      if (nuova === squadraIl(oggiISO(), imp)) { pannello.hidden = true; return; }
+      // Cambio squadra: chiedo da che giorno vale
+      pannello.dataset.squadra = nuova;
+      pannello.querySelector('#nuova-squadra').textContent = nuova;
+      pannello.hidden = false;
+      pannello.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
+  });
+}
+
+/** Il pannello "da che giorno passi alla squadra X" e l'elenco dei cambi già fatti */
+function htmlCambiSquadra(imp) {
+  const cambi = [...(imp.cambiSquadra || [])].sort((a, b) => a.dal.localeCompare(b.dal));
+  const elenco = cambi.map((c, i) => `
+    <div class="riga-cambio-squadra">
+      <span>Dal ${formatoLungo(c.dal)}: da <b>${c.prima}</b> a <b>${c.squadra}</b></span>
+      ${i === cambi.length - 1 ? `<button type="button" class="pulsante-secondario" data-annulla-cambio="${c.dal}">Annulla</button>` : ''}
+    </div>`).join('');
+  return `
+    ${cambi.length ? `<div class="elenco-cambi-squadra"><p class="etichetta spazio-sopra">Cambi squadra</p>${elenco}</div>` : ''}
+    <div class="pannello-modifica" id="pannello-cambio-squadra" hidden>
+      <p class="etichetta">Passi alla squadra <span id="nuova-squadra"></span></p>
+      <label class="campo">
+        <span>Da che giorno?</span>
+        <input type="date" id="data-cambio-squadra" value="${oggiISO()}">
+        <small class="testo-aiuto">I giorni prima restano con la squadra di adesso, compresi recuperi e calcoli.</small>
+      </label>
+      <div class="riga-pulsanti">
+        <button type="button" class="pulsante-secondario" data-cambio-squadra="annulla">Annulla</button>
+        <button type="button" class="pulsante-primario" data-cambio-squadra="salva">Salva</button>
+      </div>
+      <button type="button" class="pulsante-secondario largo spazio-sopra" data-cambio-squadra="correggi">
+        Era sbagliata: correggi per tutte le date
+      </button>
+    </div>`;
+}
+
+/** Collega il pannello del cambio squadra */
+function attivaCambiSquadra(contenitore) {
+  const pannello = contenitore.querySelector('#pannello-cambio-squadra');
+  if (!pannello) return;
+  pannello.querySelectorAll('[data-cambio-squadra]').forEach((b) => b.addEventListener('click', async () => {
+    const imp = leggiImpostazioni();
+    const nuova = pannello.dataset.squadra;
+    const azione = b.dataset.cambioSquadra;
+    if (azione === 'annulla') { pannello.hidden = true; return; }
+    if (azione === 'correggi') {
+      const ok = await chiediConferma('Correggere la squadra?',
+        `Tutto il calendario, anche i giorni passati, verrà calcolato con la squadra ${nuova}. I cambi squadra segnati verranno tolti.`,
+        'Correggi', false);
+      if (!ok) return;
+      imp.squadra = nuova;
+      imp.cambiSquadra = [];
+      salvaImpostazioni(imp);
+      return;
+    }
+    // Salva il cambio dal giorno scelto
+    const dal = pannello.querySelector('#data-cambio-squadra').value;
+    if (!dal) { avviso('Data mancante', 'Scegli da che giorno passi alla squadra nuova.'); return; }
+    const cambi = [...(imp.cambiSquadra || [])].sort((a, b2) => a.dal.localeCompare(b2.dal));
+    if (cambi.length && dal <= cambi[cambi.length - 1].dal) {
+      avviso('Data non valida', `C'è già un cambio squadra dal ${formatoLungo(cambi[cambi.length - 1].dal)}: il nuovo deve venire dopo.`);
+      return;
+    }
+    const prima = squadraIl(dal, imp);
+    if (prima === nuova) { avviso('Stessa squadra', `Dal ${formatoLungo(dal)} sei già nella squadra ${nuova}.`); return; }
+    imp.cambiSquadra = [...cambi, { dal, prima, squadra: nuova }];
+    imp.squadra = nuova;
+    salvaImpostazioni(imp);
+  }));
+
+  // Annullo l'ultimo cambio: torna la squadra di prima
+  contenitore.querySelector('[data-annulla-cambio]')?.addEventListener('click', async (e) => {
+    const imp = leggiImpostazioni();
+    const dal = e.currentTarget.dataset.annullaCambio;
+    const cambio = (imp.cambiSquadra || []).find((c) => c.dal === dal);
+    const ok = await chiediConferma('Annullare il cambio squadra?',
+      `Dal ${formatoLungo(dal)} torni nella squadra ${cambio.prima}.`, 'Annulla cambio', false);
+    if (!ok) return;
+    imp.cambiSquadra = imp.cambiSquadra.filter((c) => c.dal !== dal);
+    imp.squadra = cambio.prima;
+    salvaImpostazioni(imp);
   });
 }
 
@@ -72,8 +159,9 @@ export function disegnaImpostazioni() {
 
     <div class="card">
       <p class="etichetta">La mia squadra</p>
-      <p class="testo-aiuto">Tocca la tua squadra: l'app calcolerà i tuoi turni.</p>
-      ${htmlSceltaSquadra(imp.squadra)}
+      <p class="testo-aiuto">Tocca la tua squadra: l'app calcolerà i tuoi turni. Se cambi squadra, ti chiedo da che giorno.</p>
+      ${htmlSceltaSquadra(imp.squadra ? squadraIl(oggiISO(), imp) : null)}
+      ${imp.squadra ? htmlCambiSquadra(imp) : ''}
     </div>
 
     <!-- Salto di riga e tabella turni: riempito da js/impostazioni-turni.js -->
@@ -144,6 +232,7 @@ export function disegnaImpostazioni() {
   `;
 
   attivaSceltaSquadra(contenitore);
+  attivaCambiSquadra(contenitore);
   attivaBackup(contenitore);
   attivaImpostazioniBusta(contenitore);
   attivaImpostazioniFerie(contenitore);

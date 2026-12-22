@@ -2104,3 +2104,8 @@ body.bloccato {
 .gestione-telefoni summary .etichetta { margin: 0; }
 .gestione-riepilogo { margin-left: auto; font-size: 0.85rem; color: var(--testo-secondario); }
 .gestione-telefoni[open] #gestione-contenuto { margin-top: 10px; }
+
+/* ---- Cambi squadra (Impostazioni) ---- */
+.riga-cambio-squadra { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--bordo); font-size: 0.9rem; }
+.riga-cambio-squadra .pulsante-secondario { flex-shrink: 0; }
+#pannello-cambio-squadra[hidden] { display: none; }

@@ -15,6 +15,8 @@ import { disegnaBusta } from './bustapaga-vista.js';
 import { avviaServiceWorker } from './pwa.js';
 import { assicuraAccesso } from './accesso.js';
 import { mostraNovitaSeServe } from './novita.js';
+import { squadraIl } from './turni.js';
+import { oggiISO } from './date.js';
 
 // Prendo dalla pagina tutti i pulsanti della barra in basso e tutte le schermate
 const pulsantiNav = document.querySelectorAll('.nav-pulsante');
@@ -57,8 +59,9 @@ pulsantiNav.forEach((pulsante) => {
  */
 function aggiornaTutto() {
   const imp = leggiImpostazioni();
+  // La squadra di oggi (dopo un cambio squadra può essere diversa da quella di prima)
   document.getElementById('badge-squadra').textContent =
-    imp.squadra ? `Squadra ${imp.squadra}` : 'Squadra –';
+    imp.squadra ? `Squadra ${squadraIl(oggiISO(), imp)}` : 'Squadra –';
 
   disegnaHome();
   disegnaCalendario();
