@@ -2109,3 +2109,5 @@ body.bloccato {
 .riga-cambio-squadra { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--bordo); font-size: 0.9rem; }
 .riga-cambio-squadra .pulsante-secondario { flex-shrink: 0; }
 #pannello-cambio-squadra[hidden] { display: none; }
+.riga-dispositivo { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; }
+.riga-dispositivo .pulsante-secondario { padding: 4px 10px; min-height: 0; font-size: 0.8rem; flex-shrink: 0; }

@@ -71,12 +71,12 @@ function htmlCambiSquadra(imp) {
     <div class="riga-cambio-squadra">
       <span>Dal ${formatoLungo(c.dal)}: da <b>${c.prima}</b> a <b>${c.squadra}</b></span>
       ${i === cambi.length - 1 ? `<button type="button" class="pulsante-secondario" data-annulla-cambio="${c.dal}">Annulla</button>` : ''}
-    </div>`).reverse().join('');
+    </div>`).reverse().slice(0, 3).join('');   // nel menu solo gli ultimi 3
   const ultimo = cambi[cambi.length - 1];
   return `
     ${cambi.length ? `
       <details class="spiegazione elenco-cambi-squadra">
-        <summary>Storico cambi squadra (${cambi.length}) · ultimo dal ${formatoLungo(ultimo.dal)}</summary>
+        <summary>Ultimi cambi squadra · dal ${formatoLungo(ultimo.dal)} in ${ultimo.squadra}</summary>
         ${elenco}
       </details>` : ''}
     <div class="pannello-modifica" id="pannello-cambio-squadra" hidden>

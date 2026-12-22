@@ -56,6 +56,7 @@ export default {
       if (url.pathname === '/admin/sblocca') return json(await sbloccaCodice(corpo, env, ip), 200, cors);
       if (url.pathname === '/admin/anomalie') return json(await elencoAnomalie(corpo, env, ip), 200, cors);
       if (url.pathname === '/admin/anomalie-viste') return json(await segnaAnomalieViste(corpo, env, ip), 200, cors);
+      if (url.pathname === '/admin/togli-dispositivo') return json(await togliDispositivo(corpo, env, ip), 200, cors);
       return json({ errore: 'Pagina non trovata' }, 404, cors);
     } catch (e) {
       if (e instanceof ErroreRisposta) return json({ esito: e.esito, errore: e.message }, e.stato, cors);
@@ -90,9 +91,14 @@ async function attiva({ codice, chiave, dispositivo }, env, ip) {
 
   // L'amministratore può usare il suo codice su più dispositivi (fino a MAX_DISPOSITIVI_ADMIN)
   if (legame && collega.nome === env.ADMIN_NOME) {
+    // Già al massimo: rifiuto (si libera un posto da Gestione telefoni → Togli)
+    if (1 + (legame.altri || []).length >= MAX_DISPOSITIVI_ADMIN) {
+      await registraAnomalia(env, hash, 'troppiDispositivi', { nome: collega.nome, nuovo: descrizione });
+      throw new ErroreRisposta(409, 'troppiDispositivi',
+        `Il tuo codice è già attivo su ${MAX_DISPOSITIVI_ADMIN} dispositivi: togline uno da Impostazioni → Gestione telefoni.`);
+    }
     const nuovaChiave = casuale();
-    const altri = [...(legame.altri || []), { chiaveHash: await sha256(nuovaChiave), dispositivo: descrizione, attivato: adesso }];
-    legame.altri = altri.slice(-(MAX_DISPOSITIVI_ADMIN - 1));
+    legame.altri = [...(legame.altri || []), { chiaveHash: await sha256(nuovaChiave), dispositivo: descrizione, attivato: adesso }];
     await env.LEGAMI.put(`legame:${hash}`, JSON.stringify(legame));
     return { esito: 'ok', nome: collega.nome, hash, chiave: nuovaChiave };
   }
@@ -132,7 +138,10 @@ async function controlla({ hash, chiave }, env) {
   const legame = await leggiLegame(env, hash);
   if (!legame) throw new ErroreRisposta(401, 'sbloccato', 'Inserisci di nuovo il tuo codice personale.');
   if (!(await chiaveValida(legame, chiave))) {
-    await registraAnomalia(env, hash, 'chiaveDiversa', { nome: collega.nome, legatoA: legame.dispositivo });
+    // Per l'amministratore no: succede quando toglie lui un suo dispositivo
+    if (collega.nome !== env.ADMIN_NOME) {
+      await registraAnomalia(env, hash, 'chiaveDiversa', { nome: collega.nome, legatoA: legame.dispositivo });
+    }
     throw new ErroreRisposta(403, 'altroTelefono',
       'Questo codice è usato su un altro telefono. Chiedi ad Armando di sbloccarlo.');
   }
@@ -180,12 +189,54 @@ async function elenco(corpo, env, ip) {
       nome: c.nome,
       hash: c.hash,
       legato: Boolean(l),
+      // Per l'amministratore: i suoi dispositivi uno per uno (per poterne togliere uno)
+      dispositivi: l && c.nome === env.ADMIN_NOME ? await elencoDispositivi(l, corpo.chiave) : undefined,
       dispositivo: l ? [l.dispositivo, ...(l.altri || []).map((a) => a.dispositivo)].join(' + ') : '',
       attivato: l?.attivato || '',
       ultimoControllo: l?.ultimoControllo || '',
     });
   }
   return { esito: 'ok', colleghi: righe };
+}
+
+/**
+ * I dispositivi dell'amministratore uno per uno. "id" è un pezzo dell'impronta
+ * della chiave (non la chiave): serve solo per dire quale togliere.
+ * "questo" = il dispositivo da cui stai guardando.
+ */
+async function elencoDispositivi(legame, chiave) {
+  const mia = chiave ? await sha256(chiave) : '';
+  return [{ ...legame, principale: true }, ...(legame.altri || [])].map((d) => ({
+    id: d.chiaveHash.slice(0, 16),
+    dispositivo: d.dispositivo,
+    attivato: d.attivato,
+    questo: d.chiaveHash === mia,
+  }));
+}
+
+/** Toglie uno dei dispositivi dell'amministratore: { id } (non quello da cui stai chiedendo) */
+async function togliDispositivo(corpo, env, ip) {
+  await controllaAdmin(corpo, env, ip);
+  if (!/^[0-9a-f]{16}$/.test(String(corpo.id || ''))) throw new ErroreRisposta(400, 'id', 'Dispositivo non valido.');
+  const legame = await leggiLegame(env, corpo.hash);
+  if (!legame) throw new ErroreRisposta(404, 'nessuno', 'Nessun dispositivo da togliere.');
+  if (corpo.chiave && (await sha256(corpo.chiave)).startsWith(corpo.id)) {
+    throw new ErroreRisposta(400, 'questo', 'Non puoi togliere il dispositivo che stai usando.');
+  }
+  if (legame.chiaveHash.startsWith(corpo.id)) {
+    // Tolgo il principale: il primo degli altri diventa principale
+    const [nuovo, ...resto] = legame.altri || [];
+    if (!nuovo) {
+      await env.LEGAMI.delete(`legame:${corpo.hash}`);
+      return { esito: 'ok' };
+    }
+    Object.assign(legame, { chiaveHash: nuovo.chiaveHash, dispositivo: nuovo.dispositivo, attivato: nuovo.attivato });
+    legame.altri = resto;
+  } else {
+    legame.altri = (legame.altri || []).filter((a) => !a.chiaveHash.startsWith(corpo.id));
+  }
+  await env.LEGAMI.put(`legame:${corpo.hash}`, JSON.stringify(legame));
+  return { esito: 'ok' };
 }
 
 /** Sblocca un codice: il collega potrà entrare da un altro telefono */

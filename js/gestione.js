@@ -50,6 +50,9 @@ function testoAnomalia(a) {
   if (a.tipo === 'chiaveDiversa') {
     return `<b>${nome}</b>: un telefono diverso da ${protezioneHtml(a.legatoA || 'quello legato')} ha provato a usare il suo accesso ed è stato buttato fuori.`;
   }
+  if (a.tipo === 'troppiDispositivi') {
+    return `<b>${nome}</b>: provato un sesto dispositivo (${protezioneHtml(a.nuovo || '?')}), rifiutato perché il massimo è 5.`;
+  }
   if (a.tipo === 'troppiTentativi') return 'Troppi codici sbagliati di fila dallo stesso indirizzo: bloccato per un\'ora.';
   return protezioneHtml(a.tipo);
 }
@@ -57,6 +60,15 @@ function testoAnomalia(a) {
 // =========================================================
 // IMPOSTAZIONI → GESTIONE TELEFONI
 // =========================================================
+
+/** I dispositivi dell'amministratore, ognuno con "Togli" (tranne quello che stai usando) */
+function htmlMieiDispositivi(dispositivi) {
+  return `<p class="busta-dettaglio">${dispositivi.length} di 5 dispositivi:</p>` + dispositivi.map((d) => `
+    <div class="riga-dispositivo">
+      <span class="busta-dettaglio">● ${protezioneHtml(d.dispositivo)} · dal ${data(d.attivato)}${d.questo ? ' · <b>questo</b>' : ''}</span>
+      ${d.questo ? '' : `<button type="button" class="pulsante-secondario piccolo" data-togli-dispositivo="${d.id}" data-nome-dispositivo="${protezioneHtml(d.dispositivo)}">Togli</button>`}
+    </div>`).join('');
+}
 
 /** Il riquadro vuoto: si riempie da solo con attivaGestione() */
 export function htmlImpostazioniGestione() {
@@ -109,7 +121,9 @@ export async function attivaGestione(contenitore) {
         <div class="riga-gestione" data-nome="${protezioneHtml(c.nome.toLowerCase())}">
           <div>
             <p class="busta-nome">${protezioneHtml(c.nome)}</p>
-            ${c.legato
+            ${c.dispositivi
+              ? htmlMieiDispositivi(c.dispositivi)
+              : c.legato
               ? `<p class="busta-dettaglio">● ${protezioneHtml(c.dispositivo)} · dal ${data(c.attivato)} · ultimo controllo ${data(c.ultimoControllo)}</p>`
               : '<p class="busta-dettaglio">○ Libero: il prossimo telefono che usa il codice lo prende</p>'}
           </div>
@@ -129,6 +143,17 @@ export async function attivaGestione(contenitore) {
     window.dispatchEvent(new Event('anomalie-viste'));
     attivaGestione(contenitore);
   });
+  box.querySelectorAll('[data-togli-dispositivo]').forEach((b) => b.addEventListener('click', async () => {
+    const ok = await chiediConferma('Togliere questo dispositivo?',
+      `${b.dataset.nomeDispositivo}: per rientrare dovrà riscrivere il tuo codice (se c'è un posto libero).`, 'Togli', false);
+    if (!ok) return;
+    try {
+      await chiama('/admin/togli-dispositivo', { id: b.dataset.togliDispositivo });
+      attivaGestione(contenitore);
+    } catch (e) {
+      avviso('Non riuscito', e.message);
+    }
+  }));
   box.querySelectorAll('[data-sblocca]').forEach((b) => b.addEventListener('click', async () => {
     const ok = await chiediConferma('Sbloccare il telefono?',
       `${b.dataset.nomeCollega} potrà entrare con il suo codice da un altro telefono. Il telefono di adesso dovrà reinserire il codice.`,
