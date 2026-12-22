@@ -7,8 +7,10 @@
    rimborsi spese (vitto, km, alberghi), premi, arretrati.
 
    Regole usate:
-   - la busta del mese M paga le voci variabili dal 16 del mese
-     prima al 15 del mese M (es. busta di dicembre = 16/11 → 15/12)
+   - la busta del mese M paga le voci variabili di tutto il mese
+     prima (es. busta di dicembre = 1/11 → 30/11)
+   - lo straordinario invece è di due mesi prima
+     (es. busta di dicembre = straordinario dal 1/10 al 31/10)
    - lo stipendio fisso (minimo + APA + salario professionale)
      è quello del mese M
    - 13ª a dicembre, 14ª a luglio
@@ -233,13 +235,17 @@ export function fasceStraordinario(data, inizio, fine) {
   return { fasce, notturni: fasce.ferialeNotturno + fasce.festivoNotturno };
 }
 
-/** Il periodo delle voci variabili: dal 16 del mese prima al 15 */
+/** Dal primo all'ultimo giorno di un mese (mese da 0; va bene anche -1 o -2) */
+function meseIntero(anno, mese) {
+  const d = new Date(anno, mese, 1);
+  const a = d.getFullYear();
+  const m = d.getMonth() + 1;
+  return { da: `${a}-${dueCifre(m)}-01`, a: `${a}-${dueCifre(m)}-${new Date(a, m, 0).getDate()}` };
+}
+
+/** Il periodo delle voci variabili: tutto il mese prima; lo straordinario è di due mesi prima */
 export function periodoBusta(anno, mese) {
-  const prima = mese === 0 ? { a: anno - 1, m: 12 } : { a: anno, m: mese };
-  return {
-    da: `${prima.a}-${dueCifre(prima.m)}-16`,
-    a: `${anno}-${dueCifre(mese + 1)}-15`,
-  };
+  return { ...meseIntero(anno, mese - 1), straordinario: meseIntero(anno, mese - 2) };
 }
 
 /** Ore intere con la regola CCNL: la frazione oltre 30 minuti vale 1 ora */
@@ -398,7 +404,12 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
     } else if (i.tipo === 'indennita') {
       durataLineaPerGiorno[i.data] = Math.max(durataLineaPerGiorno[i.data] || 0, durata);
     }
+  }
 
+  // Straordinario: si paga due mesi dopo (busta di dicembre = ottobre)
+  const ps = periodo.straordinario;
+  for (const i of leggiInterventi()) {
+    if (i.data < ps.da || i.data > ps.a) continue;
     if (i.straordinario && i.straordinarioInizio && i.straordinarioFine) {
       minutiNotte += contaStraordinario(i);
     }
@@ -407,7 +418,7 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   // Giornate intere di straordinario: cambio turno su un RGLS.
   // Le ore notturne del turno N sono già contate con i turni, quindi non le riaggiungo.
   for (const s of straordinariDaCambi()) {
-    if (s.giorno >= periodo.da && s.giorno <= periodo.a) contaStraordinario(s);
+    if (s.giorno >= ps.da && s.giorno <= ps.a) contaStraordinario(s);
   }
 
   /** Aggiunge uno straordinario ai totali; restituisce i minuti notturni */

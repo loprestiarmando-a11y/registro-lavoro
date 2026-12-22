@@ -92,6 +92,7 @@ function htmlPrevisioneBusta(anno, mese) {
     <div class="card busta">
       <p class="busta-titolo">💶 Previsione busta di ${nomeMese}</p>
       <p class="busta-periodo">Voci variabili dal ${giornoMese(r.periodo.da)} al ${giornoMese(r.periodo.a)}</p>
+      <p class="busta-periodo">Straordinario dal ${giornoMese(r.periodo.straordinario.da)} al ${giornoMese(r.periodo.straordinario.a)}</p>
 
       <p class="busta-netto-etichetta">Netto stimato</p>
       <p class="busta-netto">${euro(r.netto)}</p>
