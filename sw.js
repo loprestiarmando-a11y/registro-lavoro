@@ -10,10 +10,10 @@
    scaricano i file aggiornati e buttano quelli vecchi.
    ========================================================= */
 
-const VERSIONE = 'v2.17';
+const VERSIONE = 'v2.18';
 // Per piccole correzioni senza cambiare versione: aumenta solo la REVISIONE
 // (i telefoni scaricano i file nuovi, ma nell'app resta lo stesso numero)
-const REVISIONE = 3;
+const REVISIONE = 1;
 const NOME_CACHE = `registro-lavoro-${VERSIONE}-r${REVISIONE}`;
 
 // Tutti i file che servono all'app per funzionare offline

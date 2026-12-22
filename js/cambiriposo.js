@@ -11,6 +11,7 @@ import { leggiImpostazioni, leggiGiornate } from './storage.js';
 import { turnoDaSchema, infoGiorno } from './turni.js';
 import { oggiISO, aggiungiGiorni, formatoLungo } from './date.js';
 import { leggiDatiFerie } from './ferie.js';
+import { htmlRigaSaldo } from './utili.js';
 
 export const TURNI_LAVORATIVI = ['M', 'N', 'P', 'G'];
 // Ore di lavoro di una giornata (7 h 36)
@@ -91,13 +92,9 @@ export function htmlRiquadroRiposiNonGoduti() {
   const r = calcolaRiposiNonGoduti();
   if (!r.iniziali && !r.maturati.length && !r.usati.length) return '';
   const ultimo = r.maturati[r.maturati.length - 1];
-  return `
-    <div class="card">
-      <p class="etichetta">🛌 Riposi non goduti (7811)</p>
-      <p class="saldo-rng">${Math.max(0, r.residui)} da usare</p>
-      ${r.residui < 0 ? `<p class="nota nota-festa">Ne hai segnati ${-r.residui} in più di quelli che hai: controlla il calendario.</p>` : ''}
-      ${r.programmati ? `<p class="testo-aiuto">+ ${r.programmati} da cambi turno già segnati nei prossimi giorni.</p>` : ''}
-      <p class="testo-aiuto">Non scadono mai.${r.iniziali ? ` Già tuoi ${r.iniziali},` : ''} Maturati con l'app ${r.maturati.length}${ultimo ? ` (ultimo il ${formatoLungo(ultimo)})` : ''}, usati ${r.usati.length}.</p>
-      <p class="testo-aiuto piccolo">Nascono quando un RISE diventa M, N, P o G. Per usarne uno: Calendario → tocca il giorno → 🛌 Riposo 7811.</p>
-    </div>`;
+  const righe = [];
+  if (r.residui < 0) righe.push({ avviso: true, testo: `Ne hai segnati ${-r.residui} in più di quelli che hai: controlla il calendario` });
+  if (r.programmati) righe.push({ testo: `+ ${r.programmati} da cambi turno già segnati nei prossimi giorni` });
+  righe.push({ testo: `Non scadono mai.${r.iniziali ? ` Già tuoi ${r.iniziali},` : ''} maturati con l'app ${r.maturati.length}${ultimo ? ` (ultimo il ${formatoLungo(ultimo)})` : ''}, usati ${r.usati.length}` });
+  return htmlRigaSaldo({ icona: '🛌', nome: 'Riposi 7811', valore: Math.max(0, r.residui), righe });
 }

@@ -40,12 +40,11 @@ function disegnaPromemoriaBackup() {
     ? 'Non hai ancora salvato una copia dei tuoi dati.'
     : `Il tuo ultimo backup è di ${giorni} giorni fa.`;
 
+  // Striscia sottile: la tocchi e vai al backup
   contenitore.innerHTML = `
-    <div class="card promemoria">
-      <p class="promemoria-titolo">💾 È ora di fare un backup</p>
-      <p class="testo-aiuto">${testo}</p>
-      <button type="button" class="pulsante-secondario largo" id="vai-al-backup">Vai al backup</button>
-    </div>
+    <button type="button" class="striscia striscia-gialla" id="vai-al-backup">
+      <span>💾 ${testo} Fai un backup</span><span aria-hidden="true">›</span>
+    </button>
   `;
   // Chiedo ad app.js di aprire la scheda Impostazioni
   contenitore.querySelector('#vai-al-backup').addEventListener('click', () => {
@@ -131,28 +130,37 @@ export function disegnaHome() {
       </div>
       ${note}
       ${oggi.reperibile ? '<span class="badge-reperibile">● Reperibile</span>' : ''}
-    </div>
-
-    <div class="card riga-domani">
-      <div class="chip-turno ${domani.classe}">${domani.sigla}</div>
-      <div class="riga-domani-testo">
-        <p class="etichetta">Domani · ${formatoLungo(domani.data)}</p>
-        <p>${domani.nome} · ${dettaglioDomani}</p>
+      <div class="riga-domani">
+        <div class="chip-turno ${domani.classe}">${domani.sigla}</div>
+        <div class="riga-domani-testo">
+          <p class="riga-domani-quando">Domani · ${formatoLungo(domani.data)}</p>
+          <p>${domani.nome} · ${dettaglioDomani}</p>
+        </div>
+        ${domani.reperibile ? '<span class="badge-reperibile piccolo">Rep.</span>' : ''}
       </div>
-      ${domani.reperibile ? '<span class="badge-reperibile piccolo">Rep.</span>' : ''}
     </div>
 
   `;
 
   // Sotto il pulsante "Nuovo intervento": monte ore, recuperi festività,
   // festività soppresse, ferie e riposi non goduti
-  document.getElementById('saldi-oggi').innerHTML = `
-    ${htmlRiquadroSaldoOre()}
-    ${htmlRiquadroRecuperi()}
-    ${htmlRiquadroSoppresse()}
-    ${htmlRiquadroFerie()}
-    ${htmlRiquadroRiposiNonGoduti()}
-  `;
+  // Tutti in un riquadro, una riga ciascuno; come si usano lo spiega la (i)
+  const righeSaldi = [htmlRiquadroSaldoOre(), htmlRiquadroRecuperi(), htmlRiquadroSoppresse(),
+    htmlRiquadroFerie(), htmlRiquadroRiposiNonGoduti()].join('');
+  document.getElementById('saldi-oggi').innerHTML = righeSaldi.trim() ? `
+    <div class="card riepilogo-gruppo">
+      <details class="aiuto-saldi">
+        <summary><span class="etichetta">I tuoi saldi</span><span class="icona-info" aria-label="Come si usano">i</span></summary>
+        <ul class="testo-aiuto">
+          <li>⏱️ <b>Ore a recupero</b>: Calendario → tocca il giorno → Recupero ore. Quelle non usate entro 2 mesi vengono pagate.</li>
+          <li>♻️ <b>Recuperi 7814</b>: Calendario → tocca il giorno → Recupero 7814.</li>
+          <li>🎗️ <b>Festività soppresse</b>: Calendario → tocca il giorno → Fest. soppressa (giorno intero o a ore). Scadono il 31 dicembre.</li>
+          <li>🌴 <b>Ferie</b>: segnale nel calendario, l'app le toglie da sola. Il saldo di partenza è in Impostazioni.</li>
+          <li>🛌 <b>Riposi 7811</b>: nascono quando un RISE diventa M, N, P o G. Calendario → tocca il giorno → Riposo 7811.</li>
+        </ul>
+      </details>
+      ${righeSaldi}
+    </div>` : '';
 
   // Solo per l'amministratore: avviso in cima se ci sono anomalie nuove con i codici
   mostraAvvisoAnomalie(contenitore);

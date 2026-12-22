@@ -13,6 +13,7 @@ import { nomeFestivita } from './festivita.js';
 import { oggiISO, formatoLungo } from './date.js';
 import { avviso } from './dialogo.js';
 import { testoOre } from './saldoore.js';
+import { htmlRigaSaldo } from './utili.js';
 
 // Una delle festività soppresse si può prendere a ore (entrare dopo / uscire prima):
 // vale un giorno di lavoro, 7 h 36, da usare anche in più volte
@@ -137,43 +138,38 @@ export function calcolaSoppresse(anno = Number(oggiISO().slice(0, 4)), senza = n
 /** 1 → "1 giorno", 3 → "3 giorni" */
 const giorniTesto = (n) => `${n.toLocaleString('it-IT')} ${n === 1 ? 'giorno' : 'giorni'}`;
 
-/** Riquadro festività soppresse per la schermata Oggi */
+/** Riga festività soppresse per il riquadro "I tuoi saldi" in Oggi */
 export function htmlRiquadroSoppresse() {
   const s = calcolaSoppresse();
   if (!s) return '';
   const residue = Math.max(0, s.residue);
   const giorniAllaScadenza = Math.round((new Date(s.scadenza) - new Date(oggiISO())) / 86400000);
-  const urgente = residue > 0 && giorniAllaScadenza <= 60;
-  return `
-    <div class="card">
-      <p class="etichetta">🎗️ Festività soppresse ${s.anno}</p>
-      <p class="saldo-fs">${residue} su ${s.totali} da usare</p>
-      ${s.programmate ? `<p class="testo-aiuto">${s.programmate} già segnate nel calendario.</p>` : ''}
-      ${s.minutiOre ? `<p class="testo-aiuto">Una è a ore: usate ${testoOre(s.minutiOre)}, ne restano <b>${testoOre(Math.max(0, s.minutiOreResidui))}</b>.</p>` : ''}
-      ${s.residue < 0 ? `<p class="nota nota-festa">Ne hai segnate ${-s.residue} in più di quelle che hai: controlla il calendario.</p>` : ''}
-      <p class="${urgente ? 'nota nota-festa' : 'testo-aiuto'}">
-        ${residue > 0 ? `Scadono il 31 dicembre${urgente ? ` (tra ${giorniAllaScadenza} giorni)` : ''}: dopo si perdono.` : 'Le hai usate tutte per quest\'anno.'}
-      </p>
-      <p class="testo-aiuto piccolo">Per usarne una: Calendario → tocca il giorno → 🎗️ Fest. soppressa (giorno intero, oppure a ore per entrare dopo o uscire prima).</p>
-    </div>`;
+  const righe = [];
+  if (residue > 0) {
+    righe.push(giorniAllaScadenza <= 60
+      ? { avviso: true, testo: `Scadono il 31 dicembre (tra ${giorniAllaScadenza} giorni)` }
+      : { testo: 'Scadono il 31 dicembre' });
+  } else {
+    righe.push({ testo: "Le hai usate tutte per quest'anno" });
+  }
+  if (s.programmate) righe.push({ testo: `${s.programmate} già segnate nel calendario` });
+  if (s.minutiOre) righe.push({ testo: `Una è a ore: usate ${testoOre(s.minutiOre)}, ne restano ${testoOre(Math.max(0, s.minutiOreResidui))}` });
+  if (s.residue < 0) righe.push({ avviso: true, testo: `Ne hai segnate ${-s.residue} in più di quelle che hai: controlla il calendario` });
+  return htmlRigaSaldo({ icona: '🎗️', nome: `Festività soppresse ${s.anno}`, valore: `${residue} / ${s.totali}`, righe });
 }
 
-/** Riquadro ferie residue per la schermata Oggi */
+/** Riga ferie residue per il riquadro "I tuoi saldi" in Oggi */
 export function htmlRiquadroFerie() {
   const r = calcolaFerie();
   if (!r) return '';
   const residue = Math.max(0, r.residue);
-  const dopo = Math.max(0, r.dopoProgrammate);
   const inPiu = Math.max(0, -r.dopoProgrammate);
-  return `
-    <div class="card">
-      <p class="etichetta">🌴 Ferie residue</p>
-      <p class="saldo-ferie">${giorniTesto(residue)}</p>
-      ${r.programmate ? `<p class="testo-aiuto">${r.programmate} già segnate nel calendario: dopo ne restano <b>${dopo.toLocaleString('it-IT')}</b>.</p>` : ''}
-      ${inPiu ? `<p class="nota nota-festa">Hai segnato ${giorniTesto(inPiu)} di ferie in più di quelle che hai: controlla il calendario.</p>` : ''}
-      ${r.dataFutura ? '<p class="nota nota-festa">La data del saldo è nel futuro: in Impostazioni metti la data dell\'ultima busta paga, altrimenti le ferie di questi giorni non vengono tolte.</p>' : ''}
-      <p class="testo-aiuto piccolo">Dal saldo del ${formatoLungo(r.dati.dataSaldo)} (${giorniTesto(Number(r.dati.giorniSaldo))})${r.usate ? `, usate ${r.usate}` : ''}.</p>
-    </div>`;
+  const righe = [];
+  if (r.programmate) righe.push({ testo: `${r.programmate} già segnate: dopo ne restano ${Math.max(0, r.dopoProgrammate).toLocaleString('it-IT')}` });
+  if (inPiu) righe.push({ avviso: true, testo: `Hai segnato ${giorniTesto(inPiu)} di ferie in più di quelle che hai: controlla il calendario` });
+  if (r.dataFutura) righe.push({ avviso: true, testo: "La data del saldo è nel futuro: in Impostazioni metti la data dell'ultima busta paga" });
+  righe.push({ testo: `Dal saldo del ${formatoLungo(r.dati.dataSaldo)}${r.usate ? `, usate ${r.usate}` : ''}` });
+  return htmlRigaSaldo({ icona: '🌴', nome: 'Ferie', valore: residue.toLocaleString('it-IT'), righe });
 }
 
 /** Scheda nelle Impostazioni */

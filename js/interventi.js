@@ -316,6 +316,8 @@ export function apriModulo({ intervento = null, data = null } = {}) {
           <textarea name="motivazione" rows="3" placeholder="Cosa è successo, cosa hai fatto…">${protezioneHtml(d.motivazione)}</textarea>
         </label>
 
+        <p class="etichetta spazio-sopra">Cosa è successo</p>
+        <div class="gruppo-interruttori">
         <label class="interruttore">
           <span>⭐ Mansioni superiori</span>
           <input type="checkbox" name="mansioniSuperiori" ${d.mansioniSuperiori ? 'checked' : ''}>
@@ -336,6 +338,7 @@ export function apriModulo({ intervento = null, data = null } = {}) {
           <input type="checkbox" name="straordinario" ${d.straordinario ? 'checked' : ''}>
           <i class="levetta"></i>
         </label>
+        </div>
         <div id="blocco-straordinario" class="blocco-straordinario" ${d.straordinario ? '' : 'hidden'}>
           <div class="riga-due">
             <label class="campo">
@@ -432,6 +435,12 @@ function attivaModulo(foglio) {
     el.addEventListener('input', () => aggiornaStraordinario(foglio));
     el.addEventListener('change', () => aggiornaStraordinario(foglio));
   });
+
+  // Reperibilità o disponibilità: mai tutte e due. Accendi una, l'altra si spegne
+  const rep = foglio.querySelector('[name="reperibilita"]');
+  const disp = foglio.querySelector('[name="disponibilita"]');
+  rep.addEventListener('change', () => { if (rep.checked) disp.checked = false; });
+  disp.addEventListener('change', () => { if (disp.checked) rep.checked = false; });
 
   // Aggiungi tappa
   foglio.querySelector('#aggiungi-luogo').addEventListener('click', () => {

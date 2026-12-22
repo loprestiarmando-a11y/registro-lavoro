@@ -573,28 +573,33 @@ export function disegnaCalendario() {
         <span>L</span><span>M</span><span>M</span><span>G</span><span>V</span><span>S</span><span>D</span>
       </div>
       <div class="cal-griglia">${htmlGriglia(imp, giornate)}</div>
-      <button type="button" class="cal-oggi" data-azione-cal="oggi">Vai a oggi</button>
+      <button type="button" class="cal-oggi pulsante-secondario largo" data-azione-cal="oggi">Vai a oggi</button>
     </div>
 
     ${htmlDettaglio(imp, giornate)}
 
-    <div class="legenda">
-      <span><i class="chip-turno chip-mini turno-m"></i>M / N</span>
-      <span><i class="chip-turno chip-mini turno-p"></i>P (reperibile)</span>
-      <span><i class="chip-turno chip-mini turno-g"></i>G</span>
-      <span><i class="chip-turno chip-mini turno-fest"></i>FEST</span>
-      <span><b class="segno-festivo">25</b>Giorno festivo</span>
-      <span><i class="chip-turno chip-mini turno-riposo"></i>Riposo</span>
-      <span><i class="chip-turno chip-mini turno-ferie"></i>Ferie</span>
-      <span><i class="chip-turno chip-mini turno-malattia"></i>Malattia</span>
-      <span><i class="chip-turno chip-mini turno-rec"></i>Recupero 7814</span>
-      <span><i class="chip-turno chip-mini turno-ro"></i>Recupero ore</span>
-      <span><i class="chip-turno chip-mini turno-fs"></i>Festività soppressa</span>
-      <span><i class="chip-turno chip-mini turno-rng"></i>Riposo 7811</span>
-      <span><i class="chip-turno chip-mini turno-don"></i>Donazione sangue</span>
-      <span><i class="chip-turno chip-mini turno-stu"></i>Studio</span>
-      <span><i class="chip-mini segno-reperibile"></i>Reperibile (non P)</span>
-      <span><i class="chip-mini segno-modificato"></i>Modificato</span>
+    <div class="card legenda">
+      <p class="legenda-gruppo"><b>Turni</b>
+        <span><i class="chip-turno chip-mini turno-m"></i>M · N</span>
+        <span><i class="chip-turno chip-mini turno-p"></i>P (reperibile)</span>
+        <span><i class="chip-turno chip-mini turno-g"></i>G</span></p>
+      <p class="legenda-gruppo"><b>Liberi</b>
+        <span><i class="chip-turno chip-mini turno-riposo"></i>RISE · RGLS</span>
+        <span><i class="chip-turno chip-mini turno-fest"></i>FEST</span>
+        <span><b class="segno-festivo">25</b>giorno festivo</span></p>
+      <p class="legenda-gruppo"><b>Assenze</b>
+        <span><i class="chip-turno chip-mini turno-ferie"></i>Ferie</span>
+        <span><i class="chip-turno chip-mini turno-malattia"></i>Malattia</span>
+        <span><i class="chip-turno chip-mini turno-fs"></i>Fest. soppressa</span>
+        <span><i class="chip-turno chip-mini turno-don"></i>Donazione</span>
+        <span><i class="chip-turno chip-mini turno-stu"></i>Studio</span></p>
+      <p class="legenda-gruppo"><b>Recuperi</b>
+        <span><i class="chip-turno chip-mini turno-rec"></i>7814</span>
+        <span><i class="chip-turno chip-mini turno-rng"></i>7811</span>
+        <span><i class="chip-turno chip-mini turno-ro"></i>Ore</span></p>
+      <p class="legenda-gruppo"><b>Segni</b>
+        <span><i class="chip-mini segno-reperibile"></i>Reperibile (non P)</span>
+        <span><i class="chip-mini segno-modificato"></i>Modificato</span></p>
     </div>
   `;
 

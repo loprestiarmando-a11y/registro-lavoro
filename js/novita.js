@@ -13,6 +13,15 @@ import { utenteCorrente } from './accesso.js';
 
 export const NOVITA = [
   {
+    versione: '2.18',
+    elenco: [
+      '🏠 Oggi più ordinata: il turno di domani è dentro il riquadro di oggi, e ore a recupero, recuperi 7814, festività soppresse, ferie e riposi 7811 sono in un solo riquadro "I tuoi saldi". Per sapere come si usano tocca la (i).',
+      '☀️ Tema chiaro, più leggibile sotto il sole: segue da solo il telefono. Per sceglierlo a mano: rotellina in alto a destra → App → Tema.',
+      '📝 Nuovo intervento: le spunte sono in un solo riquadro "Cosa è successo". Reperibilità e disponibilità non si possono più accendere insieme.',
+      '📅 Legenda del calendario divisa per gruppi, e testi un po\u2019 più grandi in tutta l\u2019app.',
+    ],
+  },
+  {
     versione: '2.17',
     elenco: [
       '📄 Busta dal PDF: nella scheda Busta → "Controllo con la busta vera" tocca "Leggi la busta dal PDF" e scegli il PDF (anche più buste insieme). L’app legge netto e quantità, tu controlli e confermi. Il PDF viene letto solo sul telefono e poi buttato via.',

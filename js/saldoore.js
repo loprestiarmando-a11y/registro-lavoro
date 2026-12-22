@@ -11,6 +11,7 @@ import { leggiInterventi, leggiGiornate } from './storage.js';
 import { oggiISO, aISO, formatoLungo } from './date.js';
 import { straordinariDaCambi } from './cambiriposo.js';
 import { leggiDatiFerie } from './ferie.js';
+import { htmlRigaSaldo } from './utili.js';
 
 export const MESI_SCADENZA_RECUPERO = 2;
 // Ore di un giorno di recupero se non indicate (7 h 36)
@@ -116,22 +117,13 @@ export function testoOre(minuti) {
 export function htmlRiquadroSaldoOre() {
   const s = calcolaSaldoOre();
   if (s.accumuli.length === 0 && s.usi.length === 0) return '';
-
-  const prossima = s.prossimaScadenza
-    ? `<p class="testo-aiuto">${testoOre(s.prossimaScadenza.residuo)} scadono il
-        ${formatoLungo(s.prossimaScadenza.scadenza)}: se non le recuperi entro allora, vengono pagate.</p>`
-    : '';
+  const righe = [];
+  if (s.prossimaScadenza) {
+    righe.push({ testo: `${testoOre(s.prossimaScadenza.residuo)} scadono il ${formatoLungo(s.prossimaScadenza.scadenza)}` });
+  }
   const scoperti = s.usi.filter((u) => u.scoperti > 0);
-  const avviso = scoperti.length
-    ? `<p class="nota nota-festa">Recuperi senza abbastanza ore: ${scoperti.map((u) => `${formatoLungo(u.data)} (mancano ${testoOre(u.scoperti)})`).join(', ')}</p>`
-    : '';
-
-  return `
-    <div class="card">
-      <p class="etichetta">⏱️ Monte ore straordinario</p>
-      <p class="saldo-ore">${testoOre(s.saldoMinuti)}</p>
-      ${prossima}
-      ${avviso}
-      <p class="testo-aiuto piccolo">Per usarle: Calendario → tocca il giorno → ⏱️ Recupero ore.</p>
-    </div>`;
+  if (scoperti.length) {
+    righe.push({ avviso: true, testo: `Recuperi senza abbastanza ore: ${scoperti.map((u) => `${formatoLungo(u.data)} (mancano ${testoOre(u.scoperti)})`).join(', ')}` });
+  }
+  return htmlRigaSaldo({ icona: '⏱️', nome: 'Ore a recupero', valore: testoOre(s.saldoMinuti), righe });
 }
