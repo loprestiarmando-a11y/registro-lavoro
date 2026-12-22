@@ -1916,13 +1916,8 @@ body.bloccato {
 
 /* Ora i pulsanti "Modifica giornata" sono 4 */
 .griglia-azioni {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));   /* 9 pulsanti: 3 righe da 3 */
   gap: 8px;
-}
-
-/* Telefoni stretti (es. iPhone SE): 3 pulsanti per riga, così le parole non escono */
-@media (max-width: 360px) {
-  .griglia-azioni { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .azione {
