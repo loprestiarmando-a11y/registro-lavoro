@@ -83,6 +83,25 @@ button {
   letter-spacing: -0.02em;
 }
 
+/* A destra in alto: squadra e rotellina delle Impostazioni */
+.intestazione-destra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-pulsante.pulsante-ingranaggio {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--sfondo-card-alto);
+  border: 1px solid var(--bordo);
+}
+
+.nav-pulsante.pulsante-ingranaggio svg { width: 22px; height: 22px; }
+.nav-pulsante.pulsante-ingranaggio.attivo svg { transform: none; }
+
 .badge-squadra {
   font-size: 0.85rem;
   font-weight: 600;
@@ -200,7 +219,7 @@ button {
 
 .nav-pulsante {
   flex: 1;
-  min-width: 0;   /* 6 schede: si stringono senza uscire dallo schermo */
+  min-width: 0;   /* le schede si stringono senza uscire dallo schermo */
   display: flex;
   flex-direction: column;
   align-items: center;
