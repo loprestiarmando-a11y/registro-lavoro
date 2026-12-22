@@ -24,6 +24,7 @@
    ========================================================= */
 
 const MAX_TENTATIVI_ORA = 10;   // tentativi sbagliati per indirizzo, ogni ora
+const MAX_DISPOSITIVI_ADMIN = 5;    // dispositivi su cui l'amministratore può usare il suo codice
 
 export default {
   async fetch(richiesta, env) {
@@ -79,25 +80,49 @@ async function attiva({ codice, chiave, dispositivo }, env, ip) {
   }
 
   const legame = await leggiLegame(env, hash);
-  // Già legato: va bene solo se è lo stesso telefono (ha la sua chiave)
-  if (legame && !(chiave && legame.chiaveHash === await sha256(chiave))) {
+  const adesso = new Date().toISOString();
+  const descrizione = String(dispositivo || 'Telefono').slice(0, 80);
+
+  // Stesso telefono (ha la sua chiave): rientra
+  if (legame && chiave && await chiaveValida(legame, chiave)) {
+    return { esito: 'ok', nome: collega.nome, hash, chiave };
+  }
+
+  // L'amministratore può usare il suo codice su più dispositivi (fino a MAX_DISPOSITIVI_ADMIN)
+  if (legame && collega.nome === env.ADMIN_NOME) {
+    const nuovaChiave = casuale();
+    const altri = [...(legame.altri || []), { chiaveHash: await sha256(nuovaChiave), dispositivo: descrizione, attivato: adesso }];
+    legame.altri = altri.slice(-(MAX_DISPOSITIVI_ADMIN - 1));
+    await env.LEGAMI.put(`legame:${hash}`, JSON.stringify(legame));
+    return { esito: 'ok', nome: collega.nome, hash, chiave: nuovaChiave };
+  }
+
+  // Già legato a un altro telefono: rifiuto e lo annoto
+  if (legame) {
     await registraAnomalia(env, hash, 'altroTelefono', {
-      nome: collega.nome, nuovo: String(dispositivo || 'Telefono').slice(0, 80), legatoA: legame.dispositivo,
+      nome: collega.nome, nuovo: descrizione, legatoA: legame.dispositivo,
     });
     throw new ErroreRisposta(409, 'altroTelefono',
       'Questo codice è già usato su un altro telefono. Chiedi ad Armando di sbloccarlo.');
   }
 
-  const nuovaChiave = legame ? chiave : casuale();
-  const adesso = new Date().toISOString();
+  // Primo telefono: lo lego
+  const nuovaChiave = casuale();
   await env.LEGAMI.put(`legame:${hash}`, JSON.stringify({
     nome: collega.nome,
     chiaveHash: await sha256(nuovaChiave),
-    dispositivo: String(dispositivo || 'Telefono').slice(0, 80),
-    attivato: legame?.attivato || adesso,
+    dispositivo: descrizione,
+    attivato: adesso,
     ultimoControllo: adesso,
   }));
   return { esito: 'ok', nome: collega.nome, hash, chiave: nuovaChiave };
+}
+
+/** La chiave è quella del telefono legato (o di uno dei dispositivi in più dell'amministratore)? */
+async function chiaveValida(legame, chiave) {
+  if (!chiave) return false;
+  const h = await sha256(chiave);
+  return legame.chiaveHash === h || (legame.altri || []).some((a) => a.chiaveHash === h);
 }
 
 /** Controllo a ogni apertura: { hash, chiave } */
@@ -106,7 +131,7 @@ async function controlla({ hash, chiave }, env) {
   if (!collega) throw new ErroreRisposta(403, 'tolto', 'Il tuo codice non è più attivo.');
   const legame = await leggiLegame(env, hash);
   if (!legame) throw new ErroreRisposta(401, 'sbloccato', 'Inserisci di nuovo il tuo codice personale.');
-  if (!chiave || legame.chiaveHash !== await sha256(chiave)) {
+  if (!(await chiaveValida(legame, chiave))) {
     await registraAnomalia(env, hash, 'chiaveDiversa', { nome: collega.nome, legatoA: legame.dispositivo });
     throw new ErroreRisposta(403, 'altroTelefono',
       'Questo codice è usato su un altro telefono. Chiedi ad Armando di sbloccarlo.');
@@ -130,7 +155,7 @@ async function controlla({ hash, chiave }, env) {
 async function controllaAdmin({ password, hash, chiave }, env, ip) {
   if (hash && chiave && env.ADMIN_NOME) {
     const legame = await leggiLegame(env, hash);
-    if (legame && legame.nome === env.ADMIN_NOME && legame.chiaveHash === await sha256(chiave)) return;
+    if (legame && legame.nome === env.ADMIN_NOME && await chiaveValida(legame, chiave)) return;
     throw new ErroreRisposta(403, 'nonAdmin', 'Solo l\'amministratore può gestire i telefoni.');
   }
   await controllaPassword(password, env, ip);
@@ -155,7 +180,7 @@ async function elenco(corpo, env, ip) {
       nome: c.nome,
       hash: c.hash,
       legato: Boolean(l),
-      dispositivo: l?.dispositivo || '',
+      dispositivo: l ? [l.dispositivo, ...(l.altri || []).map((a) => a.dispositivo)].join(' + ') : '',
       attivato: l?.attivato || '',
       ultimoControllo: l?.ultimoControllo || '',
     });
