@@ -13,6 +13,12 @@ import { utenteCorrente } from './accesso.js';
 
 export const NOVITA = [
   {
+    versione: '2.17',
+    elenco: [
+      '💶 Busta paga corretta: le voci variabili (trasferte, reperibilità, chiamate, notti, sabati e domeniche…) sono quelle di tutto il mese prima, dal 1 all’ultimo giorno. Lo straordinario è di due mesi prima (busta di dicembre = straordinario di ottobre).',
+    ],
+  },
+  {
     versione: '2.16',
     elenco: [
       '🎗️ Festività soppresse a ore: una delle 4 la puoi dividere in ore (7 h 36 in tutto) per entrare dopo o uscire prima. Calendario → tocca il giorno → "Fest. soppressa" → scegli "Giorno intero" oppure scrivi le ore e "Salva a ore". Le ore che restano le vedi in Oggi.',
