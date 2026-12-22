@@ -13,7 +13,9 @@ import { credenzialiTelefono } from './accesso.js';
 import { avviso } from './dialogo.js';
 
 // Indirizzo della nuova app: vuoto = riquadro spento
-export const NUOVO_INDIRIZZO = '';
+export const NUOVO_INDIRIZZO = 'https://registro-lavoro.registro-lavoro-turni.workers.dev';
+// false = il riquadro lo vede solo Armando (per provarlo); true = tutti i colleghi
+const PER_TUTTI = false;
 
 // Lettere e numeri facili da leggere (niente 0/O, 1/I/L)
 const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -73,6 +75,7 @@ async function preparaTrasferimento() {
 /** Il riquadro in cima a Oggi (solo nell'app vecchia) */
 export function htmlRiquadroTrasferimento() {
   if (!sonoNellAppVecchia()) return '';
+  if (!PER_TUTTI && credenzialiTelefono()?.nome !== 'Armando') return '';
   return `
     <div class="card card-trasferimento" id="riquadro-trasferimento">
       <p class="promemoria-titolo">🚚 L'app si è spostata</p>
