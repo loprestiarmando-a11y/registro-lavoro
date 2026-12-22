@@ -811,6 +811,7 @@ button {
 
 .ci-luoghi {
   font-weight: 600;
+  overflow-wrap: anywhere;   /* nomi lunghissimi vanno a capo invece di uscire */
 }
 
 .ci-luoghi .freccia {
@@ -819,6 +820,7 @@ button {
 
 .ci-motivo {
   font-size: 0.9rem;
+  overflow-wrap: anywhere;
   color: var(--testo-secondario);
   /* massimo 2 righe, poi "…" */
   display: -webkit-box;
@@ -1914,8 +1916,13 @@ body.bloccato {
 
 /* Ora i pulsanti "Modifica giornata" sono 4 */
 .griglia-azioni {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
+}
+
+/* Telefoni stretti (es. iPhone SE): 3 pulsanti per riga, così le parole non escono */
+@media (max-width: 360px) {
+  .griglia-azioni { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .azione {
@@ -1926,6 +1933,7 @@ body.bloccato {
   font-size: 0.8125rem;
   line-height: 1.2;
   text-align: center;
+  overflow-wrap: break-word;
 }
 
 /* Riquadro recuperi nella schermata Oggi */

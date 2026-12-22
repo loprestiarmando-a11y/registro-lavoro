@@ -487,7 +487,7 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   // Mansioni superiori: differenza giornaliera (minimo + salario professionale) / 26
   if (giorniMansioni.size) {
     if (!b.livelloSuperiore) {
-      avvisi.push(`Hai ${giorniMansioni.size} giorni di mansioni superiori: imposta il livello superiore nelle Impostazioni per contarli.`);
+      avvisi.push(`Hai ${giorniMansioni.size} ${giorniMansioni.size === 1 ? 'giorno' : 'giorni'} di mansioni superiori: imposta il livello superiore nelle Impostazioni per contarli.`);
     } else {
       const diffMinimo = minimoPer(b.livelloSuperiore, primoDelMese) - minimo;
       const diffSalProf = (Number(b.salProfSuperiore) || 0) - (Number(b.salarioProfessionale) || 0);
@@ -510,8 +510,8 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
     euroLinea += durata > 10 * 60 ? CCNL.lineaOltre10h : CCNL.lineaFino10h;
     nLinea++;
   }
-  aggiungi('Indennità di trasferta', euroTrasferte, 'esente', `${nTrasferte} giorni`, false, nTrasferte);
-  aggiungi('Indennità di linea', euroLinea, 'esente', `${nLinea} giorni`, false, nLinea);
+  aggiungi('Indennità di trasferta', euroTrasferte, 'esente', `${nTrasferte} ${nTrasferte === 1 ? 'giorno' : 'giorni'}`, false, nTrasferte);
+  aggiungi('Indennità di linea', euroLinea, 'esente', `${nLinea} ${nLinea === 1 ? 'giorno' : 'giorni'}`, false, nLinea);
 
   // Rimborsi spese segnati negli interventi (non tassati)
   aggiungi('Rimborso spese vitto', spese.vitto, 'esente');
