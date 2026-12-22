@@ -122,14 +122,31 @@ function testoGiorni(giorni) {
   return `<p class="tile-giorni">gg ${giorni.join(', ')}</p>`;
 }
 
-/** Un riquadro con il numero grande */
-function htmlTile({ icona, classe, titolo, valore, unita, giorni = [], extra = '' }) {
+/** Una voce a zero nel mese: va nella riga in fondo, non ha un riquadro suo */
+const aZero = (v) => v.valore === 0 || v.valore === '0';
+
+/** Una riga: emoji piccola e nome a sinistra (sotto i giorni), numero a destra */
+function htmlVoce({ icona, titolo, valore, unita, giorni = [], extra = '' }) {
   return `
-    <div class="tile ${classe}">
-      <p class="tile-titolo"><span class="tile-icona">${icona}</span>${titolo}</p>
-      <p class="tile-valore">${valore}<span class="tile-unita">${unita}</span></p>
-      ${testoGiorni(giorni)}
-      ${extra}
+    <div class="riepilogo-voce">
+      <div class="rv-testo">
+        <p class="rv-nome"><span class="rv-icona">${icona}</span>${titolo}</p>
+        ${testoGiorni(giorni)}
+        ${extra}
+      </div>
+      <p class="rv-valore">${valore}<span class="tile-unita">${unita}</span></p>
+    </div>
+  `;
+}
+
+/** Un gruppo (Lavoro, Reperibilità, Assenze): solo le voci con un valore */
+function htmlGruppo(titolo, voci) {
+  const piene = voci.filter((v) => !aZero(v));
+  if (!piene.length) return '';
+  return `
+    <div class="card riepilogo-gruppo">
+      <p class="etichetta">${titolo}</p>
+      ${piene.map(htmlVoce).join('')}
     </div>
   `;
 }
@@ -147,6 +164,31 @@ export function disegnaRiepilogo() {
     ? `<p class="nota-doppi">gg ${r.doppi.join(', ')}: anche trasferta → contati come trasferta</p>`
     : '';
 
+  const lavoro = [
+    { icona: '🚆', titolo: 'Trasferte', valore: r.trasferte.length, unita: giorniParola(r.trasferte.length), giorni: r.trasferte },
+    { icona: '🛤️', titolo: 'Indennità di linea', valore: r.indennita.length, unita: giorniParola(r.indennita.length), giorni: r.indennita, extra: notaDoppi },
+    { icona: '🎓', titolo: 'Corsi', valore: r.formazione.length, unita: giorniParola(r.formazione.length), giorni: r.formazione },
+    { icona: '⭐', titolo: 'Mansioni superiori', valore: r.mansioni.length, unita: giorniParola(r.mansioni.length), giorni: r.mansioni },
+    { icona: '⏱️', titolo: 'Straordinario', valore: (r.minutiStraordinario / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 }), unita: 'ore', giorni: r.giorniStraordinario, extra: r.minutiStraordinario ? `<p class="tile-giorni">${formatoOre(r.minutiStraordinario)}</p>` : '' },
+    { icona: '🔧', titolo: 'Interventi totali', valore: r.totaleInterventi, unita: r.totaleInterventi === 1 ? 'uscita' : 'uscite' },
+  ];
+  const reperibilita = [
+    { icona: '📟', titolo: 'Giorni reperibile', valore: r.squadraScelta ? r.reperibile.length : '–', unita: r.squadraScelta ? giorniParola(r.reperibile.length) : '', giorni: r.reperibile },
+    { icona: '📞', titolo: 'Chiamate', valore: r.chiamate, unita: r.chiamate === 1 ? 'chiamata' : 'chiamate', giorni: r.giorniChiamate },
+    { icona: '📲', titolo: 'Chiamate in disponibilità', valore: r.chiamateDisp, unita: r.chiamateDisp === 1 ? 'chiamata' : 'chiamate', giorni: r.giorniChiamateDisp },
+  ];
+  const assenze = [
+    { icona: '🌴', titolo: 'Ferie', valore: r.ferie.length, unita: giorniParola(r.ferie.length), giorni: r.ferie },
+    { icona: '🤒', titolo: 'Malattia', valore: r.malattia.length, unita: giorniParola(r.malattia.length), giorni: r.malattia },
+    { icona: '♻️', titolo: 'Recuperi 7814 usati', valore: recuperiMese.length, unita: giorniParola(recuperiMese.length), giorni: recuperiMese },
+    { icona: '🎗️', titolo: 'Festività soppresse', valore: r.soppresse.length, unita: giorniParola(r.soppresse.length), giorni: r.soppresse, extra: r.minutiSoppresse ? `<p class="tile-giorni">di cui a ore: ${formatoOre(r.minutiSoppresse)}</p>` : '' },
+    { icona: '⏱️', titolo: 'Recupero ore', valore: (r.minutiRecuperati / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 }), unita: 'ore', giorni: r.recuperoOre, extra: r.minutiRecuperati ? `<p class="tile-giorni">${formatoOre(r.minutiRecuperati)}</p>` : '' },
+    { icona: '🛌', titolo: 'Riposi 7811 usati', valore: r.riposi7811.length, unita: giorniParola(r.riposi7811.length), giorni: r.riposi7811 },
+    { icona: '🩸', titolo: 'Donazione sangue', valore: r.donazioni.length, unita: giorniParola(r.donazioni.length), giorni: r.donazioni },
+    { icona: '📚', titolo: 'Permesso studio', valore: r.studio.length, unita: giorniParola(r.studio.length), giorni: r.studio },
+  ];
+  const nomiAZero = [...lavoro, ...reperibilita, ...assenze].filter(aZero).map((v) => v.titolo.toLowerCase());
+
   contenitore.innerHTML = `
     <div class="card mese-selettore">
       <button type="button" class="cal-freccia" data-direzione="-1" aria-label="Mese precedente">‹</button>
@@ -154,34 +196,10 @@ export function disegnaRiepilogo() {
       <button type="button" class="cal-freccia" data-direzione="1" aria-label="Mese successivo">›</button>
     </div>
 
-    <p class="etichetta titolo-sezione">Lavoro</p>
-    <div class="griglia-tile">
-      ${htmlTile({ icona: '🚆', classe: 'tile-trasferta', titolo: 'Trasferte', valore: r.trasferte.length, unita: giorniParola(r.trasferte.length), giorni: r.trasferte })}
-      ${htmlTile({ icona: '🛤️', classe: 'tile-indennita', titolo: 'Indennità di linea', valore: r.indennita.length, unita: giorniParola(r.indennita.length), giorni: r.indennita, extra: notaDoppi })}
-      ${htmlTile({ icona: '🎓', classe: 'tile-formazione', titolo: 'Corsi', valore: r.formazione.length, unita: giorniParola(r.formazione.length), giorni: r.formazione })}
-      ${htmlTile({ icona: '⭐', classe: 'tile-mansioni', titolo: 'Mansioni superiori', valore: r.mansioni.length, unita: giorniParola(r.mansioni.length), giorni: r.mansioni })}
-      ${htmlTile({ icona: '⏱️', classe: 'tile-stra', titolo: 'Straordinario', valore: (r.minutiStraordinario / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 }), unita: 'ore', giorni: r.giorniStraordinario, extra: r.minutiStraordinario ? `<p class="tile-giorni">${formatoOre(r.minutiStraordinario)}</p>` : '' })}
-      ${htmlTile({ icona: '🔧', classe: 'tile-totale', titolo: 'Interventi totali', valore: r.totaleInterventi, unita: r.totaleInterventi === 1 ? 'uscita' : 'uscite' })}
-    </div>
-
-    <p class="etichetta titolo-sezione">Reperibilità</p>
-    <div class="griglia-tile">
-      ${htmlTile({ icona: '📟', classe: 'tile-rep', titolo: 'Giorni reperibile', valore: r.squadraScelta ? r.reperibile.length : '–', unita: r.squadraScelta ? giorniParola(r.reperibile.length) : '', giorni: r.reperibile })}
-      ${htmlTile({ icona: '📞', classe: 'tile-chiamate', titolo: 'Chiamate', valore: r.chiamate, unita: r.chiamate === 1 ? 'chiamata' : 'chiamate', giorni: r.giorniChiamate })}
-      ${htmlTile({ icona: '📲', classe: 'tile-disp', titolo: 'Chiamate in disponibilità', valore: r.chiamateDisp, unita: r.chiamateDisp === 1 ? 'chiamata' : 'chiamate', giorni: r.giorniChiamateDisp })}
-    </div>
-
-    <p class="etichetta titolo-sezione">Assenze</p>
-    <div class="griglia-tile">
-      ${htmlTile({ icona: '🌴', classe: 'tile-ferie', titolo: 'Ferie', valore: r.ferie.length, unita: giorniParola(r.ferie.length), giorni: r.ferie })}
-      ${htmlTile({ icona: '🤒', classe: 'tile-malattia', titolo: 'Malattia', valore: r.malattia.length, unita: giorniParola(r.malattia.length), giorni: r.malattia })}
-      ${htmlTile({ icona: '♻️', classe: 'tile-rec', titolo: 'Recuperi 7814 usati', valore: recuperiMese.length, unita: giorniParola(recuperiMese.length), giorni: recuperiMese })}
-      ${htmlTile({ icona: '🎗️', classe: 'tile-fs', titolo: 'Festività soppresse', valore: r.soppresse.length, unita: giorniParola(r.soppresse.length), giorni: r.soppresse, extra: r.minutiSoppresse ? `<p class="tile-giorni">di cui a ore: ${formatoOre(r.minutiSoppresse)}</p>` : '' })}
-      ${htmlTile({ icona: '⏱️', classe: 'tile-ro', titolo: 'Recupero ore', valore: (r.minutiRecuperati / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 }), unita: 'ore', giorni: r.recuperoOre, extra: r.minutiRecuperati ? `<p class="tile-giorni">${formatoOre(r.minutiRecuperati)}</p>` : '' })}
-      ${htmlTile({ icona: '🛌', classe: 'tile-rng', titolo: 'Riposi 7811 usati', valore: r.riposi7811.length, unita: giorniParola(r.riposi7811.length), giorni: r.riposi7811 })}
-      ${htmlTile({ icona: '🩸', classe: 'tile-don', titolo: 'Donazione sangue', valore: r.donazioni.length, unita: giorniParola(r.donazioni.length), giorni: r.donazioni })}
-      ${htmlTile({ icona: '📚', classe: 'tile-stu', titolo: 'Permesso studio', valore: r.studio.length, unita: giorniParola(r.studio.length), giorni: r.studio })}
-    </div>
+    ${htmlGruppo('Lavoro', lavoro)}
+    ${htmlGruppo('Reperibilità', reperibilita)}
+    ${htmlGruppo('Assenze', assenze)}
+    ${nomiAZero.length ? `<p class="riepilogo-zero"><b>A zero questo mese:</b> ${nomiAZero.join(', ')}.</p>` : ''}
 
     <p class="nota-conteggio">
       Trasferte, indennità e mansioni superiori si contano a <b>giorni</b>:
