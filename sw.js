@@ -10,10 +10,10 @@
    scaricano i file aggiornati e buttano quelli vecchi.
    ========================================================= */
 
-const VERSIONE = 'v2.16';
+const VERSIONE = 'v2.17';
 // Per piccole correzioni senza cambiare versione: aumenta solo la REVISIONE
 // (i telefoni scaricano i file nuovi, ma nell'app resta lo stesso numero)
-const REVISIONE = 8;
+const REVISIONE = 1;
 const NOME_CACHE = `registro-lavoro-${VERSIONE}-r${REVISIONE}`;
 
 // Tutti i file che servono all'app per funzionare offline
@@ -52,6 +52,10 @@ const FILE_APP = [
   './js/storico.js',
   './js/turni.js',
   './js/utili.js',
+  './js/lettorebusta.js',
+  './js/bustavera.js',
+  './js/lib/pdf.min.mjs',
+  './js/lib/pdf.worker.min.mjs',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',

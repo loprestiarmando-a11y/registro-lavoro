@@ -11,6 +11,10 @@ import {
 import { NOMI_MESI, maiuscola, oggiISO } from './date.js';
 import { protezioneHtml } from './utili.js';
 import { leggiBusteReali, salvaBustaReale } from './storage.js';
+import { leggiPdfBusta } from './lettorebusta.js';
+import { datiDaBustaLetta, proposteDaBusta } from './bustavera.js';
+import { salvaDatiFerie } from './ferie.js';
+import { avviso, chiediConferma } from './dialogo.js';
 
 /** 1234.5 → "1.234,50 €" */
 export function euro(n) {
@@ -96,6 +100,7 @@ function htmlPrevisioneBusta(anno, mese) {
 
       <p class="busta-netto-etichetta">Netto stimato</p>
       <p class="busta-netto">${euro(r.netto)}</p>
+      ${htmlCorrezione(anno, mese, r)}
 
       <div class="busta-totali">
         <div><span>Competenze</span><b>${euro(r.totaleCompetenze)}</b></div>
@@ -180,8 +185,12 @@ function htmlControlloBusta(anno, mese) {
   return `
     <div class="card">
       <p class="busta-titolo">🔍 Controllo con la busta vera</p>
-      <p class="testo-aiuto">Quando arriva la busta scrivi il netto: vedi quanto si scosta dalla previsione.
-        Se vuoi, scrivi anche le quantità per scoprire cosa manca.</p>
+      <p class="testo-aiuto">Quando arriva la busta caricala in PDF (o scrivi il netto a mano): vedi quanto si scosta
+        dalla previsione. Il PDF viene letto solo sul telefono e poi buttato via: restano solo i numeri.</p>
+      <label class="pulsante-secondario largo carica-pdf">📄 Leggi la busta dal PDF
+        <input type="file" accept="application/pdf,.pdf" multiple hidden data-pdf-busta>
+      </label>
+      <small class="testo-aiuto">Puoi scegliere più buste insieme: ognuna va nel suo mese.</small>
       <form id="modulo-busta-vera" class="modulo">
         <label class="campo">
           <span>Netto della busta vera (€)</span>
@@ -192,6 +201,7 @@ function htmlControlloBusta(anno, mese) {
           ${campi}
         </details>
         ${confronto}
+        ${htmlConfrontoVoci(anno, mese, vera)}
         ${vera.netto ? '<button type="button" class="pulsante-secondario largo" data-cancella-vera>Cancella i dati di questo mese</button>' : ''}
       </form>
     </div>`;
@@ -202,14 +212,145 @@ function attivaControlloBusta(contenitore, anno, mese) {
   if (!modulo) return;
   modulo.addEventListener('submit', (e) => e.preventDefault());
   modulo.addEventListener('change', () => {
-    const dati = {};
+    // Tengo le voci lette dal PDF: cambio solo i campi del modulo
+    const dati = { ...(leggiBusteReali()[chiaveMese(anno, mese)] || {}) };
     for (const el of modulo.elements) {
-      if (el.name && el.value !== '') dati[el.name] = Number(el.value);
+      if (!el.name) continue;
+      delete dati[el.name];
+      if (el.value !== '') dati[el.name] = Number(el.value);
     }
-    salvaBustaReale(chiaveMese(anno, mese), Object.keys(dati).length ? dati : null);
+    salvaBustaReale(chiaveMese(anno, mese), dati.netto ? dati : null);
   });
   modulo.querySelector('[data-cancella-vera]')?.addEventListener('click', () => {
     salvaBustaReale(chiaveMese(anno, mese), null);
+  });
+  contenitore.querySelector('[data-pdf-busta]')?.addEventListener('change', (e) => {
+    const file = [...e.target.files];
+    e.target.value = '';
+    if (file.length) leggiBustePdf(file);
+  });
+}
+
+/** Riga sotto il netto: di quanto la previsione è stata corretta con le buste vere */
+function htmlCorrezione(anno, mese, r) {
+  if (!r.corrette.length) return '';
+  const senza = calcolaBusta(anno, mese, { senzaCorrezione: true });
+  const diff = arrotondaEuro(r.netto - senza.netto);
+  return `
+    <details class="spiegazione busta-dettagli">
+      <summary>Corretto di ${diff > 0 ? '+' : ''}${euro(diff)} in base alle ultime buste</summary>
+      ${r.corrette.map((c) => `<div class="busta-riga"><p class="busta-nome">${protezioneHtml(c.nome)}</p>
+        <p class="busta-importo">${c.euro > 0 ? '+' : ''}${euro(c.euro)}</p></div>`).join('')}
+      <p class="busta-dettaglio">Senza correzione: ${euro(senza.netto)}. Per spegnerla: Impostazioni → Busta paga.</p>
+    </details>`;
+}
+
+/** Busta letta dal PDF: ogni voce in busta contro la previsione (senza correzione) */
+function htmlConfrontoVoci(anno, mese, vera) {
+  if (!vera.voci) return '';
+  const prevista = calcolaBusta(anno, mese, { senzaCorrezione: true });
+  const nomi = [...new Set([...Object.keys(vera.voci), ...prevista.voci.map((v) => v.nome)])];
+  const righe = nomi.map((nome) => {
+    // Il sindacato nell'app è tra le trattenute
+    const p = [...prevista.voci, ...prevista.trattenute].find((v) => v.nome === nome);
+    const v = vera.voci[nome];
+    const diff = arrotondaEuro((v?.importo || 0) - (p?.importo || 0));
+    if (Math.abs(diff) < 0.01) return '';
+    const q = p?.quantita !== undefined && v?.quantita !== undefined && p.quantita !== v.quantita
+      ? ` · quantità: busta ${numeroIt(v.quantita)}, app ${numeroIt(p.quantita)}` : '';
+    return `<div class="busta-riga busta-diff"><div><p class="busta-nome">${protezioneHtml(nome)}</p>
+      <p class="busta-dettaglio">busta ${euro(v?.importo || 0)} · app ${euro(p?.importo || 0)}${q}</p></div>
+      <p class="busta-importo">${diff > 0 ? '+' : ''}${euro(diff)}</p></div>`;
+  }).join('');
+  const sconosciute = (vera.sconosciute || []).map((s) => `<div class="busta-riga"><div>
+    <p class="busta-nome">${protezioneHtml(s.descrizione)}</p><p class="busta-dettaglio">codice ${protezioneHtml(s.codice)}</p></div>
+    <p class="busta-importo">${euro(s.importo)}</p></div>`).join('');
+  return `
+    <details class="spiegazione busta-dettagli">
+      <summary>Confronto voce per voce</summary>
+      ${righe || '<p class="testo-aiuto">✅ Tutte le voci coincidono.</p>'}
+    </details>
+    ${sconosciute ? `<details class="spiegazione busta-dettagli"><summary>Voci non riconosciute (${vera.sconosciute.length})</summary>
+      ${sconosciute}<p class="busta-dettaglio">Non le calcolo e non entrano nella correzione.</p></details>` : ''}`;
+}
+
+/** Legge i PDF scelti, fa controllare i numeri e li salva */
+async function leggiBustePdf(file) {
+  const lette = [];
+  const scartati = [];
+  for (const f of file) {
+    try {
+      const letta = await leggiPdfBusta(f);
+      if (letta) lette.push({ chiave: chiaveMese(letta.anno, letta.mese), nome: `${maiuscola(NOMI_MESI[letta.mese])} ${letta.anno}`, dati: datiDaBustaLetta(letta) });
+      else scartati.push(f.name);
+    } catch (errore) {
+      console.warn('PDF non letto:', errore);
+      scartati.push(f.name);
+    }
+  }
+  if (scartati.length) {
+    await avviso('Busta non riconosciuta', `Non ho salvato niente da: ${scartati.join(', ')}.`);
+  }
+  if (!lette.length) return;
+  lette.sort((a, b) => a.chiave.localeCompare(b.chiave));
+  if (!await confermaBusteLette(lette)) return;
+  for (const l of lette) salvaBustaReale(l.chiave, l.dati);
+
+  // La busta più recente: propongo di aggiornare le Impostazioni
+  const ultima = lette[lette.length - 1];
+  const proposte = proposteDaBusta(ultima.dati, ultima.chiave);
+  if (proposte.length && await chiediConferma('Aggiorno le Impostazioni?',
+    `Dalla busta di ${ultima.nome}: ${proposte.map((p) => p.testo).join(' · ')}`, 'Aggiorna', false)) {
+    const dati = Object.assign({}, ...proposte.filter((p) => p.dati).map((p) => p.dati));
+    if (Object.keys(dati).length) salvaDatiBusta(dati);
+    const ferie = proposte.find((p) => p.ferie);
+    if (ferie) salvaDatiFerie(ferie.ferie);
+  }
+  // Mostro il mese dell'ultima busta letta
+  [annoBusta, meseBusta] = [Number(ultima.chiave.slice(0, 4)), Number(ultima.chiave.slice(5)) - 1];
+  disegnaBusta();
+}
+
+/** Finestra con i numeri letti: puoi correggerli prima di salvare */
+function confermaBusteLette(lette) {
+  return new Promise((risolvi) => {
+    const contenitore = document.getElementById('dialogo');
+    const sovrascrive = lette.filter((l) => leggiBusteReali()[l.chiave]).map((l) => l.nome);
+    contenitore.innerHTML = `
+      <div class="dialogo-sfondo"></div>
+      <div class="dialogo dialogo-novita" role="dialog" aria-modal="true">
+        <p class="dialogo-titolo">Controlla i numeri letti</p>
+        ${sovrascrive.length ? `<p class="testo-aiuto">Sostituisce quelli già salvati di: ${sovrascrive.join(', ')}.</p>` : ''}
+        <form class="modulo" id="modulo-buste-lette">
+          ${lette.map((l, i) => `
+            <p class="etichetta spazio-sopra">Busta di ${l.nome}</p>
+            ${[['netto', 'Netto (€)'], ...CONTROLLI].map(([k, nome]) => `
+              <label class="campo">
+                <span>${nome}</span>
+                <input type="number" inputmode="decimal" step="0.01" min="0" name="${i}.${k}" value="${l.dati[k] ?? ''}">
+              </label>`).join('')}
+            ${l.dati.sconosciute.length ? `<p class="testo-aiuto">${l.dati.sconosciute.length} voci non riconosciute: le vedi dopo nel controllo.</p>` : ''}
+          `).join('')}
+        </form>
+        <div class="riga-pulsanti">
+          <button type="button" class="pulsante-secondario" data-risposta="no">Annulla</button>
+          <button type="button" class="pulsante-primario" data-risposta="si">Conferma</button>
+        </div>
+      </div>`;
+    contenitore.classList.add('aperto');
+    const rispondi = (si) => {
+      if (si) {
+        for (const el of contenitore.querySelectorAll('#modulo-buste-lette input')) {
+          const [i, k] = el.name.split('.');
+          lette[i].dati[k] = el.value === '' ? 0 : Number(el.value);
+        }
+      }
+      contenitore.classList.remove('aperto');
+      contenitore.innerHTML = '';
+      risolvi(si);
+    };
+    contenitore.querySelector('[data-risposta="si"]').addEventListener('click', () => rispondi(true));
+    contenitore.querySelector('[data-risposta="no"]').addEventListener('click', () => rispondi(false));
   });
 }
 
@@ -383,6 +524,15 @@ export function htmlImpostazioniBusta() {
           </div>
           ${campoNumero('rimborsoKm', 'Rimborso km auto tua (€/km)', b.rimborsoKm, 'Dalle tabelle ACI della tua auto. Serve per i km segnati negli interventi.', '0.0001')}
         </details>
+        <p class="etichetta spazio-sopra">Correzione con le buste vere</p>
+        <label class="interruttore">
+          <span>Correggi la previsione con le buste lette dal PDF</span>
+          <input type="checkbox" name="correzione" ${b.correzione !== false ? 'checked' : ''}>
+          <i class="levetta"></i>
+        </label>
+        <small class="testo-aiuto">Parte dalla seconda busta letta: per ogni voce usa la differenza media delle ultime 3.
+          ${b.correzioneAzzerataAl ? `Azzerata: contano le buste dopo ${b.correzioneAzzerataAl}.` : ''}</small>
+        <button type="button" class="pulsante-secondario largo" data-azzera-correzione>Azzera la correzione</button>
         <p class="testo-aiuto" id="busta-salvata"></p>
       </form>
     </div>`;
@@ -403,7 +553,14 @@ export function attivaImpostazioniBusta(contenitore) {
     }
     dati.numeroApa = Number(dati.numeroApa);
     salvaDatiBusta(dati);   // aggiorna solo la scheda Busta
-    const avviso = modulo.querySelector('#busta-salvata');
-    if (avviso) avviso.textContent = '✅ Salvato: la previsione nella scheda Busta è aggiornata.';
+    const scritta = modulo.querySelector('#busta-salvata');
+    if (scritta) scritta.textContent = '✅ Salvato: la previsione nella scheda Busta è aggiornata.';
+  });
+  // Azzera: le buste lette finora non contano più (es. dopo un rinnovo del contratto)
+  modulo.querySelector('[data-azzera-correzione]').addEventListener('click', async () => {
+    const chiavi = Object.keys(leggiBusteReali()).sort();
+    if (!chiavi.length) return;
+    if (!await chiediConferma('Azzerare la correzione?', 'Le buste lette finora restano salvate ma non correggono più la previsione.', 'Azzera')) return;
+    salvaDatiBusta({ correzioneAzzerataAl: chiavi[chiavi.length - 1] });
   });
 }
