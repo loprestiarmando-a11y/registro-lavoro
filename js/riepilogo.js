@@ -180,10 +180,10 @@ export function disegnaRiepilogo() {
   const assenze = [
     { icona: '🌴', titolo: 'Ferie', valore: r.ferie.length, unita: giorniParola(r.ferie.length), giorni: r.ferie },
     { icona: '🤒', titolo: 'Malattia', valore: r.malattia.length, unita: giorniParola(r.malattia.length), giorni: r.malattia },
-    { icona: '♻️', titolo: 'Recuperi 7814 usati', valore: recuperiMese.length, unita: giorniParola(recuperiMese.length), giorni: recuperiMese },
+    { icona: '♻️', titolo: 'Recuperi festività usati', valore: recuperiMese.length, unita: giorniParola(recuperiMese.length), giorni: recuperiMese },
     { icona: '🎗️', titolo: 'Festività soppresse', valore: r.soppresse.length, unita: giorniParola(r.soppresse.length), giorni: r.soppresse, extra: r.minutiSoppresse ? `<p class="tile-giorni">di cui a ore: ${formatoOre(r.minutiSoppresse)}</p>` : '' },
     { icona: '⏱️', titolo: 'Recupero ore', valore: (r.minutiRecuperati / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 }), unita: 'ore', giorni: r.recuperoOre, extra: r.minutiRecuperati ? `<p class="tile-giorni">${formatoOre(r.minutiRecuperati)}</p>` : '' },
-    { icona: '🛌', titolo: 'Riposi 7811 usati', valore: r.riposi7811.length, unita: giorniParola(r.riposi7811.length), giorni: r.riposi7811 },
+    { icona: '🛌', titolo: 'Riposi non goduti usati', valore: r.riposi7811.length, unita: giorniParola(r.riposi7811.length), giorni: r.riposi7811 },
     { icona: '🩸', titolo: 'Donazione sangue', valore: r.donazioni.length, unita: giorniParola(r.donazioni.length), giorni: r.donazioni },
     { icona: '📚', titolo: 'Permesso studio', valore: r.studio.length, unita: giorniParola(r.studio.length), giorni: r.studio },
   ];

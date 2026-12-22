@@ -231,11 +231,11 @@ export function htmlImpostazioniFerie() {
         </div>
         <small class="testo-aiuto">Scadono ogni 31 dicembre. Metti 0 all'anno per non vederle. Segna nel secondo campo
           quelle che hai già preso quest'anno prima di segnarle nel calendario.</small>
-        <p class="etichetta spazio-sopra">Riposi non goduti (7811)</p>
+        <p class="etichetta spazio-sopra">Riposi non goduti</p>
         <label class="campo">
-          <span>Riposi 7811 che hai già</span>
+          <span>Riposi non goduti che hai già</span>
           <input type="number" inputmode="numeric" step="1" min="0" name="riposi7811Iniziali" value="${f.riposi7811Iniziali || ''}" placeholder="0">
-          <small class="testo-aiuto">Copia il numero dalla busta di oggi. Da qui in poi l'app aggiunge da sola quelli dei cambi turno su RISE e toglie i giorni "Riposo 7811" che segni.</small>
+          <small class="testo-aiuto">Copia il numero dalla busta di oggi. Da qui in poi l'app aggiunge da sola quelli dei cambi turno su RISE e toglie i giorni "Riposo non goduto" che segni.</small>
         </label>
         <p class="testo-aiuto" id="ferie-salvate"></p>
       </form>

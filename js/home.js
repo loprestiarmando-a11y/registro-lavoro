@@ -153,10 +153,10 @@ export function disegnaHome() {
         <summary><span class="etichetta">I tuoi saldi</span><span class="icona-info" aria-label="Come si usano">i</span></summary>
         <ul class="testo-aiuto">
           <li>⏱️ <b>Ore a recupero</b>: Calendario → tocca il giorno → Recupero ore. Quelle non usate entro 2 mesi vengono pagate.</li>
-          <li>♻️ <b>Recuperi 7814</b>: Calendario → tocca il giorno → Recupero 7814.</li>
+          <li>♻️ <b>Recuperi festività</b>: Calendario → tocca il giorno → Recupero festività.</li>
           <li>🎗️ <b>Festività soppresse</b>: Calendario → tocca il giorno → Fest. soppressa (giorno intero o a ore). Scadono il 31 dicembre.</li>
           <li>🌴 <b>Ferie</b>: segnale nel calendario, l'app le toglie da sola. Il saldo di partenza è in Impostazioni.</li>
-          <li>🛌 <b>Riposi 7811</b>: nascono quando un RISE diventa M, N, P o G. Calendario → tocca il giorno → Riposo 7811.</li>
+          <li>🛌 <b>Riposi non goduti</b>: nascono quando un RISE diventa M, N, P o G. Calendario → tocca il giorno → Riposo non goduto.</li>
         </ul>
       </details>
       ${righeSaldi}

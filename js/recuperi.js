@@ -120,5 +120,5 @@ export function htmlRiquadroRecuperi() {
   }
 
   const aperti = recuperi.filter((r) => r.stato === 'aperto').length;
-  return htmlRigaSaldo({ icona: '♻️', nome: 'Recuperi 7814', valore: aperti, righe });
+  return htmlRigaSaldo({ icona: '♻️', nome: 'Recuperi festività', valore: aperti, righe });
 }

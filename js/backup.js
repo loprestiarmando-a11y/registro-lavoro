@@ -181,10 +181,10 @@ export function esportaCSV() {
 const NOMI_GIORNATA = {
   ferie: 'Ferie',
   malattia: 'Malattia',
-  recupero: 'Recupero festività (7814)',
+  recupero: 'Recupero festività',
   recuperoOre: 'Recupero ore (monte ore)',
   festSoppressa: 'Festività soppressa',
-  riposo7811: 'Riposo non goduto (7811)',
+  riposo7811: 'Riposo non goduto',
   donazione: 'Donazione sangue',
   studio: 'Permesso studio',
   cambio: 'Cambio turno',

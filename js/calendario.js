@@ -196,7 +196,7 @@ function htmlModifica(info) {
     if (info.previsto === 'RGLS') {
       notaRiposo = '<p class="testo-aiuto">Da tabella è RGLS: se lavori (M, N, P o G) tutta la giornata, 7 h 36, va nel monte ore dello straordinario.</p>';
     } else if (info.previsto === 'RISE') {
-      notaRiposo = '<p class="testo-aiuto">Da tabella è RISE: se lavori (M, N, P o G) maturi un riposo non goduto (7811), che non scade mai.</p>';
+      notaRiposo = '<p class="testo-aiuto">Da tabella è RISE: se lavori (M, N, P o G) maturi un riposo non goduto, che non scade mai.</p>';
     }
     return `
       <div class="pannello-modifica">
@@ -217,8 +217,8 @@ function htmlModifica(info) {
         <button type="button" class="azione" data-azione="festSoppressa">🎗️<span>Fest. soppressa</span></button>
         <button type="button" class="azione" data-azione="recuperoOre">⏱️<span>Recupero ore</span></button>
         <button type="button" class="azione" data-azione="cambio">🔄<span>Cambio turno</span></button>
-        <button type="button" class="azione" data-azione="recupero">♻️<span>Recupero 7814</span></button>
-        <button type="button" class="azione" data-azione="riposo7811">🛌<span>Riposo 7811</span></button>
+        <button type="button" class="azione" data-azione="recupero">♻️<span>Recupero festività</span></button>
+        <button type="button" class="azione" data-azione="riposo7811">🛌<span>Riposo non goduto</span></button>
         <button type="button" class="azione" data-azione="malattia">🤒<span>Malattia</span></button>
         <button type="button" class="azione" data-azione="donazione">🩸<span>Donazione sangue</span></button>
         <button type="button" class="azione" data-azione="studio">📚<span>Studio</span></button>
@@ -244,7 +244,7 @@ function htmlDettaglio(imp, giornate) {
     if (info.previsto === 'RGLS') {
       note += '<p class="nota nota-modifica">⏱️ Lavori su un RGLS: 7 h 36 di straordinario nel monte ore</p>';
     } else if (info.previsto === 'RISE') {
-      note += '<p class="nota nota-modifica">🛌 Lavori su un RISE: maturi un riposo non goduto (7811)</p>';
+      note += '<p class="nota nota-modifica">🛌 Lavori su un RISE: maturi un riposo non goduto</p>';
     }
   }
   const g = giornate[giornoSelezionato];
@@ -357,8 +357,8 @@ const giaSegnato = (tipo) => leggiGiornate()[giornoSelezionato]?.tipo === tipo;
 /** Segna il giorno come recupero 7814 (solo se ce n'è uno maturato e non scaduto) */
 function segnaRecupero() {
   if (!giaSegnato('recupero') && !recuperoDisponibile(giornoSelezionato)) {
-    avviso('Nessun recupero 7814 disponibile',
-      'Per questo giorno non c\'è un recupero 7814 maturato e non scaduto: non puoi segnarlo.');
+    avviso('Nessun recupero festività disponibile',
+      'Per questo giorno non c\'è un recupero festività maturato e non scaduto: non puoi segnarlo.');
     return;
   }
   modalita = null;
@@ -397,7 +397,7 @@ function segnaFestSoppressa(minuti = 0) {
 /** Segna il giorno come riposo non goduto 7811 (solo se ne hai) */
 function segnaRiposo7811() {
   if (!giaSegnato('riposo7811') && calcolaRiposiNonGoduti(giornoSelezionato).residui <= 0) {
-    avviso('Nessun riposo 7811 da usare',
+    avviso('Nessun riposo non goduto da usare',
       'Non hai riposi non goduti da usare. Nascono quando un RISE diventa M, N, P o G con un cambio turno; quelli che avevi già li scrivi in Impostazioni.');
     return;
   }
@@ -476,7 +476,7 @@ function attivaPannelloModifica(contenitore) {
 
       // Permessi e recuperi servono solo nei giorni in cui avresti lavorato
       const NOMI_LIBERI = {
-        recupero: 'un recupero 7814', riposo7811: 'un riposo 7811',
+        recupero: 'un recupero festività', riposo7811: 'un riposo non goduto',
         festSoppressa: 'una festività soppressa', recuperoOre: 'il monte ore',
         donazione: 'il permesso per donazione', studio: 'il permesso studio',
       };
@@ -594,8 +594,8 @@ export function disegnaCalendario() {
         <span><i class="chip-turno chip-mini turno-don"></i>Donazione</span>
         <span><i class="chip-turno chip-mini turno-stu"></i>Studio</span></p>
       <p class="legenda-gruppo"><b>Recuperi</b>
-        <span><i class="chip-turno chip-mini turno-rec"></i>7814</span>
-        <span><i class="chip-turno chip-mini turno-rng"></i>7811</span>
+        <span><i class="chip-turno chip-mini turno-rec"></i>Festività</span>
+        <span><i class="chip-turno chip-mini turno-rng"></i>Riposi non goduti</span>
         <span><i class="chip-turno chip-mini turno-ro"></i>Ore</span></p>
       <p class="legenda-gruppo"><b>Segni</b>
         <span><i class="chip-mini segno-reperibile"></i>Reperibile (non P)</span>
