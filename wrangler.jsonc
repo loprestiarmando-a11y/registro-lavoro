@@ -1,0 +1,17 @@
+// Sito nuovo dell'app su Cloudflare Workers, con il portinaio davanti.
+// Cloudflare lo pubblica da solo a ogni modifica caricata su GitHub.
+{
+  "name": "registro-lavoro",
+  "main": "server/portinaio.js",
+  "compatibility_date": "2025-06-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    // Ogni richiesta passa prima dal portinaio
+    "run_worker_first": true
+  },
+  "vars": {
+    "URL_SERVIZIO": "https://registro-lavoro-accesso.registro-lavoro-turni.workers.dev"
+  }
+  // Il segreto PORTA_SEGRETO si imposta su Cloudflare, non qui
+}

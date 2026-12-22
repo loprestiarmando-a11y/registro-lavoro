@@ -1,0 +1,12 @@
+# File da NON pubblicare come file dell'app sul sito nuovo
+.git
+.github
+.claude
+graphify-out
+server
+functions
+strumenti
+wrangler.jsonc
+.assetsignore
+.gitignore
+README.md
