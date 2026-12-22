@@ -28,6 +28,8 @@ import { aggiungiGiorni, giornoSettimana } from './date.js';
 import { nomeFestivita } from './festivita.js';
 import { oreScaduteTra } from './saldoore.js';
 import { straordinariDaCambi } from './cambiriposo.js';
+import { correzioniVoci } from './bustavera.js';
+import { leggiBusteReali } from './storage.js';
 
 // =========================================================
 // TABELLE DEL CCNL
@@ -50,7 +52,7 @@ const MINIMI = [
 ];
 
 // Importo di ogni aumento periodico di anzianità (art. 69), massimo 7 aumenti
-const IMPORTO_APA = {
+export const IMPORTO_APA = {
   Q1: 47.19, Q2: 38.27, A: 35.95, B1: 33.62, B2: 31.77, B3: 31.30, C1: 29.91, C2: 29.45,
   D1: 28.42, D2: 25.64, D3: 25.22, E1: 24.34, E2: 22.66, E3: 22.26, F1: 18.58, F2: 18.22,
 };
@@ -131,6 +133,8 @@ export const BUSTA_PREDEFINITA = {
   orarioSpezzato: 1.10,      // € per giorno di presenza (voce 0576)
   ticketImponibile: 0.50,    // parte tassata di ogni buono pasto
   rimborsoKm: 0,             // € al km con l'auto tua (tabelle ACI)
+  correzione: true,          // correggi la previsione con le buste vere lette dal PDF
+  correzioneAzzerataAl: '',  // "AAAA-MM": le buste fino a questo mese non contano più
 };
 
 /** I dati busta salvati, completati con quelli predefiniti */
@@ -320,9 +324,18 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   if (!b.livello) return { configurata: false, periodo };
 
   const fisso = retribuzioneMensile(b, primoDelMese);
-  const voci = [];        // competenze: { nome, dettaglio, importo, tipo: 'imponibile' | 'esente' | 'figurativo', detassabile }
-  const aggiungi = (nome, importo, tipo = 'imponibile', dettaglio = '', detassabile = false) => {
-    if (importo) voci.push({ nome, importo: arrotonda(importo), tipo, dettaglio, detassabile });
+  // Correzione imparata dalle buste vere: solo per i mesi senza busta vera letta
+  const correggi = !opzioni.senzaCorrezione && !opzioni.soloDetassabili
+    && !leggiBusteReali()[`${anno}-${dueCifre(mese + 1)}`]?.voci;
+  const correzioni = correggi ? correzioniVoci() : {};
+  const corrette = [];    // { nome, euro } voci corrette
+  const voci = [];        // competenze: { nome, dettaglio, importo, tipo: 'imponibile' | 'esente' | 'figurativo', detassabile, quantita }
+  const aggiungi = (nome, importo, tipo = 'imponibile', dettaglio = '', detassabile = false, quantita = undefined) => {
+    if (importo && correzioni[nome]) {
+      corrette.push({ nome, euro: correzioni[nome] });
+      importo = Math.max(0, importo + correzioni[nome]);
+    }
+    if (importo) voci.push({ nome, importo: arrotonda(importo), tipo, dettaglio, detassabile, quantita });
   };
 
   // ---- Fisse ----
@@ -443,7 +456,8 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   // Straordinari
   const testoFasce = (f) => Object.entries(f).filter(([, m]) => m)
     .map(([k, m]) => `${(m / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 })} h ${NOMI_FASCE[k]}`).join(', ');
-  aggiungi('Straordinario (maggiorazione oltre il 18%)', str.euroRecupero, 'imponibile', testoFasce(str.recupero));
+  aggiungi('Straordinario (maggiorazione oltre il 18%)', str.euroRecupero, 'imponibile', testoFasce(str.recupero),
+    false, arrotonda(Object.values(str.recupero).reduce((t, m) => t + m, 0) / 60));
 
   // Ore del monte ore non usate entro 2 mesi: pagate nel periodo in cui scadono
   // (paga oraria + 18%: il resto della maggiorazione è già stato pagato)
@@ -451,24 +465,24 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   const minutiScaduti = scadute.reduce((t, x) => t + x.residuo, 0);
   const euroScaduti = scadute.reduce((t, x) => t + (x.residuo / 60) * pagaOraria(b, x.data) * (1 + MAGGIORAZIONI.ferialeDiurno), 0);
   aggiungi('Straordinario non recuperato entro 2 mesi', euroScaduti, 'imponibile',
-    `${(minutiScaduti / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 })} h`);
+    `${(minutiScaduti / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 })} h`, false, arrotonda(minutiScaduti / 60));
 
   // Turni
-  aggiungi('Sabato in turno', sabati * AZIENDALI.sabatoTurno, 'imponibile', `${sabati} × ${AZIENDALI.sabatoTurno.toFixed(2)} €`, true);
-  aggiungi('Domenica in turno', domeniche * AZIENDALI.domenicaTurno, 'imponibile', `${domeniche} × ${AZIENDALI.domenicaTurno.toFixed(2)} €`, true);
-  aggiungi('Indennità lavoro domenicale', domeniche * CCNL.domenicale, 'imponibile', `${domeniche} × ${CCNL.domenicale.toFixed(2)} €`, true);
+  aggiungi('Sabato in turno', sabati * AZIENDALI.sabatoTurno, 'imponibile', `${sabati} × ${AZIENDALI.sabatoTurno.toFixed(2)} €`, true, sabati);
+  aggiungi('Domenica in turno', domeniche * AZIENDALI.domenicaTurno, 'imponibile', `${domeniche} × ${AZIENDALI.domenicaTurno.toFixed(2)} €`, true, domeniche);
+  aggiungi('Indennità lavoro domenicale', domeniche * CCNL.domenicale, 'imponibile', `${domeniche} × ${CCNL.domenicale.toFixed(2)} €`, true, domeniche);
   const oreNotte = oreArrotondate(minutiNotte);
-  aggiungi('Indennità lavoro notturno', oreNotte * CCNL.notturnoOra, 'imponibile', `${oreNotte} h × ${CCNL.notturnoOra.toFixed(2)} €`, true);
-  aggiungi('Compenso cantiere notturno', notti * AZIENDALI.cantiereNotturno, 'imponibile', `${notti} notti × ${AZIENDALI.cantiereNotturno.toFixed(2)} €`, true);
+  aggiungi('Indennità lavoro notturno', oreNotte * CCNL.notturnoOra, 'imponibile', `${oreNotte} h × ${CCNL.notturnoOra.toFixed(2)} €`, true, oreNotte);
+  aggiungi('Compenso cantiere notturno', notti * AZIENDALI.cantiereNotturno, 'imponibile', `${notti} notti × ${AZIENDALI.cantiereNotturno.toFixed(2)} €`, true, notti);
   aggiungi('Indennità festivi lavorati', euroFestivi, 'imponibile', `${oreFestive.toLocaleString('it-IT', { maximumFractionDigits: 1 })} h al 35%`, true);
-  aggiungi('Orario spezzato', presenze * Number(b.orarioSpezzato), 'imponibile', `${presenze} presenze`);
+  aggiungi('Orario spezzato', presenze * Number(b.orarioSpezzato), 'imponibile', `${presenze} presenze`, false, presenze);
 
   // Reperibilità e chiamate
-  aggiungi('Reperibilità giorni lavorativi', reper.lavorativa * CCNL.reperLavorativa, 'imponibile', `${reper.lavorativa} × ${CCNL.reperLavorativa.toFixed(2)} €`);
-  aggiungi('Reperibilità giorni di riposo', reper.riposo * CCNL.reperRiposo, 'imponibile', `${reper.riposo} × ${CCNL.reperRiposo.toFixed(2)} €`);
-  aggiungi('Reperibilità giorni speciali', reper.speciale * CCNL.reperSpeciale, 'imponibile', `${reper.speciale} × ${CCNL.reperSpeciale.toFixed(2)} €`);
-  aggiungi('Chiamate in reperibilità', chiamateRep * CCNL.chiamataReperibilita, 'imponibile', `${chiamateRep} × ${CCNL.chiamataReperibilita.toFixed(2)} €`);
-  aggiungi('Chiamate in disponibilità', chiamateDisp * CCNL.chiamataDisponibilita, 'imponibile', `${chiamateDisp} × ${CCNL.chiamataDisponibilita.toFixed(2)} €`);
+  aggiungi('Reperibilità giorni lavorativi', reper.lavorativa * CCNL.reperLavorativa, 'imponibile', `${reper.lavorativa} × ${CCNL.reperLavorativa.toFixed(2)} €`, false, reper.lavorativa);
+  aggiungi('Reperibilità giorni di riposo', reper.riposo * CCNL.reperRiposo, 'imponibile', `${reper.riposo} × ${CCNL.reperRiposo.toFixed(2)} €`, false, reper.riposo);
+  aggiungi('Reperibilità giorni speciali', reper.speciale * CCNL.reperSpeciale, 'imponibile', `${reper.speciale} × ${CCNL.reperSpeciale.toFixed(2)} €`, false, reper.speciale);
+  aggiungi('Chiamate in reperibilità', chiamateRep * CCNL.chiamataReperibilita, 'imponibile', `${chiamateRep} × ${CCNL.chiamataReperibilita.toFixed(2)} €`, false, chiamateRep);
+  aggiungi('Chiamate in disponibilità', chiamateDisp * CCNL.chiamataDisponibilita, 'imponibile', `${chiamateDisp} × ${CCNL.chiamataDisponibilita.toFixed(2)} €`, false, chiamateDisp);
 
   // Mansioni superiori: differenza giornaliera (minimo + salario professionale) / 26
   if (giorniMansioni.size) {
@@ -478,7 +492,7 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
       const diffMinimo = minimoPer(b.livelloSuperiore, primoDelMese) - minimo;
       const diffSalProf = (Number(b.salProfSuperiore) || 0) - (Number(b.salarioProfessionale) || 0);
       const alGiorno = Math.max(0, (diffMinimo + Math.max(0, diffSalProf)) / DIVISORE_GIORNALIERO);
-      aggiungi('Mansioni superiori', giorniMansioni.size * alGiorno, 'imponibile', `${giorniMansioni.size} gg × ${alGiorno.toFixed(2)} €`);
+      aggiungi('Mansioni superiori', giorniMansioni.size * alGiorno, 'imponibile', `${giorniMansioni.size} gg × ${alGiorno.toFixed(2)} €`, false, giorniMansioni.size);
     }
   }
 
@@ -496,8 +510,8 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
     euroLinea += durata > 10 * 60 ? CCNL.lineaOltre10h : CCNL.lineaFino10h;
     nLinea++;
   }
-  aggiungi('Indennità di trasferta', euroTrasferte, 'esente', `${nTrasferte} giorni`);
-  aggiungi('Indennità di linea', euroLinea, 'esente', `${nLinea} giorni`);
+  aggiungi('Indennità di trasferta', euroTrasferte, 'esente', `${nTrasferte} giorni`, false, nTrasferte);
+  aggiungi('Indennità di linea', euroLinea, 'esente', `${nLinea} giorni`, false, nLinea);
 
   // Rimborsi spese segnati negli interventi (non tassati)
   aggiungi('Rimborso spese vitto', spese.vitto, 'esente');
@@ -510,7 +524,7 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   aggiungi('Altri rimborsi spese', spese.altro, 'esente');
 
   // Buoni pasto: non arrivano in busta, ma la parte oltre la soglia esente si tassa
-  aggiungi('Buoni pasto (parte tassata, non pagata)', presenze * Number(b.ticketImponibile), 'figurativo', `${presenze} buoni`);
+  aggiungi('Buoni pasto (parte tassata, non pagata)', presenze * Number(b.ticketImponibile), 'figurativo', `${presenze} buoni`, false, presenze);
 
   // Solo per il conto annuo della detassazione
   const detassabile = voci.filter((v) => v.detassabile).reduce((t, v) => t + v.importo, 0);
@@ -584,6 +598,7 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   return {
     configurata: true,
     periodo,
+    corrette,
     voci,
     trattenute,
     fisso: arrotonda(fisso),

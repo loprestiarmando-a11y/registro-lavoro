@@ -145,6 +145,43 @@ function htmlStatoBackup() {
   return `<p class="stato-backup ${colore}">● Ultimo backup: ${quando}</p>`;
 }
 
+// Titoli dei riquadri aperti: restano aperti anche quando la schermata si ridisegna
+const sezioniAperte = new Set();
+
+/**
+ * Ogni riquadro delle Impostazioni si apre e si chiude toccando il titolo.
+ * Parte chiuso, così la schermata resta corta.
+ */
+function attivaSezioniPieghevoli(contenitore) {
+  if (contenitore.dataset.pieghevoli) return;   // collegato una volta sola
+  contenitore.dataset.pieghevoli = '1';
+  const prepara = () => contenitore.querySelectorAll('.card').forEach((card) => {
+    const titolo = card.firstElementChild;
+    if (!titolo?.matches('p.etichetta') || card.classList.contains('piega')) return;
+    card.classList.add('piega');
+    if (sezioniAperte.has(titolo.textContent)) card.classList.add('aperta');
+  });
+  prepara();
+  // Alcuni riquadri (tabella turni) arrivano dopo: li preparo appena compaiono
+  new MutationObserver(prepara).observe(contenitore, { childList: true, subtree: true });
+  contenitore.addEventListener('click', (e) => {
+    const titolo = e.target.closest('.card.piega > p.etichetta:first-child');
+    if (!titolo) return;
+    const aperta = titolo.parentElement.classList.toggle('aperta');
+    if (aperta) sezioniAperte.add(titolo.textContent);
+    else sezioniAperte.delete(titolo.textContent);
+  });
+}
+
+/** Apre un riquadro delle Impostazioni e ci porta lo schermo */
+export function apriSezione(id) {
+  const card = document.getElementById(id);
+  if (!card) return;
+  card.classList.add('aperta');
+  if (card.firstElementChild) sezioniAperte.add(card.firstElementChild.textContent);
+  card.scrollIntoView({ behavior: 'smooth' });
+}
+
 /** Disegna la schermata Impostazioni */
 export function disegnaImpostazioni() {
   const contenitore = document.getElementById('contenuto-impostazioni');
@@ -154,7 +191,7 @@ export function disegnaImpostazioni() {
     ${htmlImpostazioniGestione()}
 
     <div class="card">
-      <p class="etichetta">La mia squadra</p>
+      <p class="etichetta">👥 La mia squadra</p>
       <p class="testo-aiuto">Tocca la tua squadra: l'app calcolerà i tuoi turni. Se cambi squadra, ti chiedo da che giorno.</p>
       ${htmlSceltaSquadra(imp.squadra ? squadraIl(oggiISO(), imp) : null)}
       ${imp.squadra ? htmlCambiSquadra(imp) : ''}
@@ -168,7 +205,7 @@ export function disegnaImpostazioni() {
     ${htmlImpostazioniBusta()}
 
     <div class="card" id="sezione-backup">
-      <p class="etichetta">Backup dei dati</p>
+      <p class="etichetta">💾 Backup dei dati</p>
       ${htmlStatoBackup()}
       <p class="testo-aiuto">
         I dati sono salvati solo su questo telefono. Fai un backup ogni tanto
@@ -189,7 +226,7 @@ export function disegnaImpostazioni() {
     </div>
 
     <div class="card" id="sezione-calendario-telefono">
-      <p class="etichetta">Turni nel calendario del telefono</p>
+      <p class="etichetta">📅 Turni nel calendario del telefono</p>
       <p class="testo-aiuto">
         Crea un file con i tuoi turni da aprire nel calendario dell'iPhone o di Android:
         li vedrai insieme ai tuoi appuntamenti.
@@ -227,6 +264,7 @@ export function disegnaImpostazioni() {
     ${htmlSezioneApp()}
   `;
 
+  attivaSezioniPieghevoli(contenitore);
   attivaSceltaSquadra(contenitore);
   attivaCambiSquadra(contenitore);
   attivaBackup(contenitore);
@@ -301,7 +339,7 @@ function htmlSezioneApp() {
   const utente = utenteCorrente();
   return `
     <div class="card">
-      <p class="etichetta">App</p>
+      <p class="etichetta">📱 App</p>
       <p id="versione-offline" class="riga-versione"></p>
       ${installazione}
       ${utente ? `

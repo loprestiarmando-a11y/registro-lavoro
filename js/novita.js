@@ -13,6 +13,13 @@ import { utenteCorrente } from './accesso.js';
 
 export const NOVITA = [
   {
+    versione: '2.17',
+    elenco: [
+      '📄 Busta dal PDF: nella scheda Busta → "Controllo con la busta vera" tocca "Leggi la busta dal PDF" e scegli il PDF (anche più buste insieme). L’app legge netto e quantità, tu controlli e confermi. Il PDF viene letto solo sul telefono e poi buttato via.',
+      '🎯 Previsione che migliora: dalla seconda busta letta l’app corregge da sola la previsione, voce per voce, con la media delle ultime 3 buste. Si spegne o si azzera in Impostazioni → Busta paga.',
+    ],
+  },
+  {
     versione: '2.16',
     elenco: [
       '🎗️ Festività soppresse a ore: una delle 4 la puoi dividere in ore (7 h 36 in tutto) per entrare dopo o uscire prima. Calendario → tocca il giorno → "Fest. soppressa" → scegli "Giorno intero" oppure scrivi le ore e "Salva a ore". Le ore che restano le vedi in Oggi.',
