@@ -66,13 +66,19 @@ export function attivaSceltaSquadra(contenitore) {
 /** Il pannello "da che giorno passi alla squadra X" e l'elenco dei cambi già fatti */
 function htmlCambiSquadra(imp) {
   const cambi = [...(imp.cambiSquadra || [])].sort((a, b) => a.dal.localeCompare(b.dal));
+  // Il più recente per primo: è l'unico che si può annullare
   const elenco = cambi.map((c, i) => `
     <div class="riga-cambio-squadra">
       <span>Dal ${formatoLungo(c.dal)}: da <b>${c.prima}</b> a <b>${c.squadra}</b></span>
       ${i === cambi.length - 1 ? `<button type="button" class="pulsante-secondario" data-annulla-cambio="${c.dal}">Annulla</button>` : ''}
-    </div>`).join('');
+    </div>`).reverse().join('');
+  const ultimo = cambi[cambi.length - 1];
   return `
-    ${cambi.length ? `<div class="elenco-cambi-squadra"><p class="etichetta spazio-sopra">Cambi squadra</p>${elenco}</div>` : ''}
+    ${cambi.length ? `
+      <details class="spiegazione elenco-cambi-squadra">
+        <summary>Storico cambi squadra (${cambi.length}) · ultimo dal ${formatoLungo(ultimo.dal)}</summary>
+        ${elenco}
+      </details>` : ''}
     <div class="pannello-modifica" id="pannello-cambio-squadra" hidden>
       <p class="etichetta">Passi alla squadra <span id="nuova-squadra"></span></p>
       <label class="campo">
@@ -84,9 +90,6 @@ function htmlCambiSquadra(imp) {
         <button type="button" class="pulsante-secondario" data-cambio-squadra="annulla">Annulla</button>
         <button type="button" class="pulsante-primario" data-cambio-squadra="salva">Salva</button>
       </div>
-      <button type="button" class="pulsante-secondario largo spazio-sopra" data-cambio-squadra="correggi">
-        Era sbagliata: correggi per tutte le date
-      </button>
     </div>`;
 }
 
@@ -99,16 +102,6 @@ function attivaCambiSquadra(contenitore) {
     const nuova = pannello.dataset.squadra;
     const azione = b.dataset.cambioSquadra;
     if (azione === 'annulla') { pannello.hidden = true; return; }
-    if (azione === 'correggi') {
-      const ok = await chiediConferma('Correggere la squadra?',
-        `Tutto il calendario, anche i giorni passati, verrà calcolato con la squadra ${nuova}. I cambi squadra segnati verranno tolti.`,
-        'Correggi', false);
-      if (!ok) return;
-      imp.squadra = nuova;
-      imp.cambiSquadra = [];
-      salvaImpostazioni(imp);
-      return;
-    }
     // Salva il cambio dal giorno scelto
     const dal = pannello.querySelector('#data-cambio-squadra').value;
     if (!dal) { avviso('Data mancante', 'Scegli da che giorno passi alla squadra nuova.'); return; }
