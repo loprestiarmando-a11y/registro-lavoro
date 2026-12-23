@@ -124,7 +124,11 @@ export async function ricordaTrasferimento() {
   if (!htmlRiquadroTrasferimento()) return;                 // non sono nell'app vecchia
   const nome = utenteCorrente()?.nome;
   if (!nome || GIA_TRASFERITI.includes(nome)) return;
-  if (document.getElementById('dialogo').classList.contains('aperto')) return;   // c'è già un'altra finestra (es. Novità)
+  // C'è già il riquadro Novità: aspetto che lo chiudi, poi compare questo
+  if (document.getElementById('dialogo').classList.contains('aperto')) {
+    window.addEventListener('novita-chiuse', ricordaTrasferimento, { once: true });
+    return;
+  }
   const si = await chiediConferma('🚚 Passa alla nuova app',
     'Questa app verrà sostituita da quella nuova, più protetta. Porta i tuoi dati adesso: ci vogliono 2 minuti e non perdi niente.',
     'Trasferisci ora', false);

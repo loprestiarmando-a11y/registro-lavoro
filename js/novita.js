@@ -170,6 +170,7 @@ export function mostraNovitaSeServe() {
     localStorage.setItem(CHIAVE_NOVITA_VISTE, ultima.versione);
     contenitore.classList.remove('aperto');
     contenitore.innerHTML = '';
+    window.dispatchEvent(new Event('novita-chiuse'));   // es. ora può comparire il promemoria del trasferimento
   };
   contenitore.querySelector('#chiudi-novita').addEventListener('click', chiudi);
   contenitore.querySelector('.dialogo-sfondo').addEventListener('click', chiudi);
