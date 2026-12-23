@@ -15,6 +15,7 @@ import { disegnaBusta } from './bustapaga-vista.js';
 import { avviaServiceWorker } from './pwa.js';
 import { assicuraAccesso } from './accesso.js';
 import { mostraNovitaSeServe } from './novita.js';
+import { ricordaTrasferimento } from './trasferimento.js';
 import { squadraIl } from './turni.js';
 import { oggiISO } from './date.js';
 
@@ -91,4 +92,5 @@ assicuraAccesso().then(() => {
   aggiornaTutto();
   chiediSpazioPersistente();
   mostraNovitaSeServe();   // riquadro "Novità" solo la prima volta dopo un aggiornamento
+  ricordaTrasferimento();  // app vecchia: promemoria per passare a quella nuova
 });

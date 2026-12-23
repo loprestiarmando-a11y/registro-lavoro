@@ -9,13 +9,16 @@
    Nell'app nuova il collega scrive il codice e i dati arrivano.
    ========================================================= */
 
-import { credenzialiTelefono } from './accesso.js';
-import { avviso } from './dialogo.js';
+import { credenzialiTelefono, utenteCorrente } from './accesso.js';
+import { avviso, chiediConferma } from './dialogo.js';
 
 // Indirizzo della nuova app: vuoto = riquadro spento
 export const NUOVO_INDIRIZZO = 'https://registro-lavoro.registro-lavoro-turni.workers.dev';
 // false = il riquadro lo vede solo Armando (per provarlo); true = tutti i colleghi
 const PER_TUTTI = true;
+
+// Colleghi che si sono già spostati nell'app nuova: a loro il promemoria non compare
+const GIA_TRASFERITI = ['Lorenzo', 'Armando'];
 
 // Lettere e numeri facili da leggere (niente 0/O, 1/I/L)
 const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -111,4 +114,29 @@ export function attivaRiquadroTrasferimento(contenitore) {
     }
     pulsante.disabled = false;
   });
+}
+
+/**
+ * Promemoria a ogni apertura dell'app vecchia, per chi non si è ancora spostato.
+ * "Trasferisci ora" apre la striscia del trasferimento in cima a Oggi.
+ */
+export async function ricordaTrasferimento() {
+  if (!htmlRiquadroTrasferimento()) return;                 // non sono nell'app vecchia
+  const nome = utenteCorrente()?.nome;
+  if (!nome || GIA_TRASFERITI.includes(nome)) return;
+  // C'è già il riquadro Novità: aspetto che lo chiudi, poi compare questo
+  if (document.getElementById('dialogo').classList.contains('aperto')) {
+    window.addEventListener('novita-chiuse', ricordaTrasferimento, { once: true });
+    return;
+  }
+  const si = await chiediConferma('🚚 Passa alla nuova app',
+    'Questa app verrà sostituita da quella nuova, più protetta. Porta i tuoi dati adesso: ci vogliono 2 minuti e non perdi niente.',
+    'Trasferisci ora', false);
+  if (!si) return;
+  window.dispatchEvent(new CustomEvent('vai-a-schermata', { detail: 'schermata-oggi' }));
+  const riquadro = document.getElementById('riquadro-trasferimento');
+  if (riquadro) {
+    riquadro.open = true;
+    riquadro.scrollIntoView({ behavior: 'smooth' });
+  }
 }
