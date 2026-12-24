@@ -15,6 +15,7 @@ import { oggiISO, formatoLungo, maiuscola } from './date.js';
 import { protezioneHtml, nuovoId, normalizza } from './utili.js';
 import { chiediConferma } from './dialogo.js';
 import { serve4me, htmlRiga4me, cambiaStato4me } from './quattrome.js';
+import { STAZIONI } from './stazioni.js';
 
 // Nomi da mostrare per i due tipi
 export const NOMI_TIPO = {
@@ -60,14 +61,21 @@ const MAX_SUGGERIMENTI = 6;
  * Prima quelli che INIZIANO con il testo, poi gli altri.
  */
 function trovaSuggerimenti(testo) {
-  const cercato = testo.trim().toLowerCase();
+  const cercato = normalizza(testo);
   if (!cercato) return [];
-  const trovati = luoghiPerSuggerimenti.filter((l) => {
-    const minuscolo = l.toLowerCase();
-    return minuscolo.includes(cercato) && minuscolo !== cercato;
+  // Prima i luoghi che hai già usato, poi le stazioni della mappa (senza doppioni)
+  const usati = new Set(luoghiPerSuggerimenti.map(normalizza));
+  const tutti = [
+    ...luoghiPerSuggerimenti.map((nome) => ({ nome, stazione: false })),
+    ...STAZIONI.filter((n) => !usati.has(normalizza(n))).map((nome) => ({ nome, stazione: true })),
+  ];
+  const trovati = tutti.filter(({ nome }) => {
+    const n = normalizza(nome);
+    return n.includes(cercato) && n !== cercato;
   });
-  trovati.sort((a, b) =>
-    Number(!a.toLowerCase().startsWith(cercato)) - Number(!b.toLowerCase().startsWith(cercato)));
+  // A parità di gruppo, prima quelli che INIZIANO con il testo (l'ordinamento tiene l'ordine dei gruppi)
+  trovati.sort((a, b) => Number(a.stazione) - Number(b.stazione)
+    || Number(!normalizza(a.nome).startsWith(cercato)) - Number(!normalizza(b.nome).startsWith(cercato)));
   return trovati.slice(0, MAX_SUGGERIMENTI);
 }
 
@@ -80,8 +88,9 @@ function mostraSuggerimenti(input) {
     box.innerHTML = '';
     return;
   }
-  box.innerHTML = trovati.map((l) => `
-    <button type="button" class="suggerimento" data-valore="${protezioneHtml(l)}">📍 ${protezioneHtml(l)}</button>
+  // 📍 = luogo che hai già usato, 🚉 = stazione della mappa
+  box.innerHTML = trovati.map(({ nome, stazione }) => `
+    <button type="button" class="suggerimento" data-valore="${protezioneHtml(nome)}">${stazione ? '🚉' : '📍'} ${protezioneHtml(nome)}</button>
   `).join('');
   box.hidden = false;
 }
