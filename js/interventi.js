@@ -60,14 +60,34 @@ const MAX_SUGGERIMENTI = 6;
  * I luoghi che contengono il testo scritto.
  * Prima quelli che INIZIANO con il testo, poi gli altri.
  */
+/** "Milano C.le" → ['milano', 'c.le']: parole minuscole, senza accenti */
+const parole = (nome) => normalizza(nome).replace(/[-/'’]/g, ' ').split(/\s+/).filter(Boolean);
+
+/**
+ * Un luogo che hai già scritto è la stessa stazione, anche se abbreviato?
+ * Stesso numero di parole, e ogni tua parola è l'inizio di quella della stazione
+ * ("Mi" → "Milano") oppure un'abbreviazione con il punto ("C.le" → "Centrale").
+ * Es. "Milano C.le" = "Milano Centrale", "S. Donato Milanese" = "San Donato Milanese".
+ */
+function stessoLuogo(usato, stazione) {
+  const a = parole(usato);
+  const b = parole(stazione).map((w) => w.replace(/\./g, ''));
+  return a.length === b.length && a.every((t, i) => {
+    const [inizio, ...resto] = t.split('.');
+    const fine = resto.join('');
+    return b[i].startsWith(inizio) && b[i].endsWith(fine);
+  });
+}
+
 function trovaSuggerimenti(testo) {
   const cercato = normalizza(testo);
   if (!cercato) return [];
   // Prima i luoghi che hai già usato, poi le stazioni della mappa (senza doppioni)
-  const usati = new Set(luoghiPerSuggerimenti.map(normalizza));
+  // Una stazione che hai già scritto (anche abbreviata) non la ripropongo: resta il tuo nome
   const tutti = [
     ...luoghiPerSuggerimenti.map((nome) => ({ nome, stazione: false })),
-    ...STAZIONI.filter((n) => !usati.has(normalizza(n))).map((nome) => ({ nome, stazione: true })),
+    ...STAZIONI.filter((st) => !luoghiPerSuggerimenti.some((u) => stessoLuogo(u, st)))
+      .map((nome) => ({ nome, stazione: true })),
   ];
   const trovati = tutti.filter(({ nome }) => {
     const n = normalizza(nome);
