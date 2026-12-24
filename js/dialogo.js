@@ -6,6 +6,16 @@
 
 import { protezioneHtml } from './utili.js';
 
+// Come rispondere "no" alla finestra aperta (null = nessuna finestra)
+let annullaAperta = null;
+
+/** Chiude la finestra aperta come se toccassi Annulla. true = ce n'era una */
+export function chiudiDialogo() {
+  if (!annullaAperta) return false;
+  annullaAperta();
+  return true;
+}
+
 /**
  * Mostra una finestra con un messaggio e dei pulsanti.
  * Restituisce una "Promise": il risultato arriva quando tocchi un pulsante.
@@ -15,7 +25,7 @@ function mostraDialogo({ titolo, messaggio, testoOk, testoAnnulla, pericolo }) {
     const contenitore = document.getElementById('dialogo');
     contenitore.innerHTML = `
       <div class="dialogo-sfondo"></div>
-      <div class="dialogo" role="alertdialog" aria-modal="true">
+      <div class="dialogo" role="alertdialog" aria-modal="true" aria-label="${protezioneHtml(titolo)}">
         <p class="dialogo-titolo">${protezioneHtml(titolo)}</p>
         ${messaggio ? `<p class="dialogo-testo">${protezioneHtml(messaggio)}</p>` : ''}
         <div class="riga-pulsanti ${testoAnnulla ? '' : 'singolo'}">
@@ -25,6 +35,10 @@ function mostraDialogo({ titolo, messaggio, testoOk, testoAnnulla, pericolo }) {
       </div>
     `;
     contenitore.classList.add('aperto');
+    annullaAperta = () => rispondi(false);
+    // Il modulo sotto non si tocca finché non rispondi
+    const foglio = document.getElementById('foglio-intervento');
+    foglio.inert = true;
     contenitore.querySelector('[data-risposta="si"]').focus({ preventScroll: true });
 
     // Chiudo la finestra e restituisco la risposta (true = sì)
@@ -32,6 +46,8 @@ function mostraDialogo({ titolo, messaggio, testoOk, testoAnnulla, pericolo }) {
       contenitore.classList.remove('aperto');
       contenitore.innerHTML = '';
       document.removeEventListener('keydown', conEsc, true);
+      foglio.inert = false;
+      annullaAperta = null;
       risolvi(risposta);
     }
     // Tasto Esc (sul computer) = annulla

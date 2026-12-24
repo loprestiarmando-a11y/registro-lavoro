@@ -28,13 +28,13 @@ function leggiJSON(testo, vuoto) {
  * Scrive un dato sul telefono. Se non ci riesce (memoria piena) restituisce
  * false e avvisa l'app: meglio saperlo subito che credere di aver salvato.
  */
-function scrivi(chiave, valore) {
+function scrivi(chiave, valore, { silenzioso = false } = {}) {
   try {
     localStorage.setItem(chiave, JSON.stringify(valore));
     return true;
   } catch (errore) {
     console.warn('Salvataggio non riuscito:', errore);
-    window.dispatchEvent(new Event('salvataggio-fallito'));
+    if (!silenzioso) window.dispatchEvent(new Event('salvataggio-fallito'));
     return false;
   }
 }
@@ -175,20 +175,25 @@ export function eliminaIntervento(id) {
 
 // ---------------------------------------------------------
 // BOZZE: quello che stavi scrivendo in un modulo non ancora salvato
-// { "nuovo": { …campi… }, "<id intervento>": { …campi… } }
+// { "nuovo": { …campi… },              // iniziato da Oggi
+//   "nuovo-2026-12-05": { …campi… },   // iniziato dal Calendario, su quel giorno
+//   "<id intervento>": { …campi… } }   // modifica di un intervento
 // ---------------------------------------------------------
 const CHIAVE_BOZZE = 'registroLavoro.bozze';
 
-export function leggiBozza(chiave) {
-  return leggiJSON(localStorage.getItem(CHIAVE_BOZZE), {})[chiave] || null;
+export function leggiBozze() {
+  return leggiJSON(localStorage.getItem(CHIAVE_BOZZE), {});
 }
 
-/** Salva (o cancella, con dati = null) la bozza di un modulo */
+/**
+ * Salva (o cancella, con dati = null) la bozza di un modulo. false = non salvata
+ * (senza avvisi: la finestra "memoria piena" serve quando tocchi Salva, non mentre scrivi)
+ */
 export function salvaBozza(chiave, dati) {
-  const bozze = leggiJSON(localStorage.getItem(CHIAVE_BOZZE), {});
+  const bozze = leggiBozze();
   if (dati) bozze[chiave] = dati;
   else delete bozze[chiave];
-  scrivi(CHIAVE_BOZZE, bozze);
+  return scrivi(CHIAVE_BOZZE, bozze, { silenzioso: true });
 }
 
 // ---------------------------------------------------------
@@ -239,6 +244,8 @@ export function importaTutto(backup) {
   // I backup fatti prima di questa funzione non hanno i cambi di reperibilità
   riuscito = riuscito && scrivi(CHIAVE_CAMBI_REP, backup.cambiReperibilita || {})
     && scrivi(CHIAVE_BUSTE_REALI, backup.busteReali || {});
+  // Le bozze erano dei dati di prima: coprirebbero quelli del backup
+  if (riuscito) localStorage.removeItem(CHIAVE_BOZZE);
   avvisaCambiamento();
   return riuscito;
 }

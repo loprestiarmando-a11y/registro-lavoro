@@ -89,6 +89,8 @@ button {
 }
 
 .intestazione h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -114,6 +116,7 @@ button {
 .nav-pulsante.pulsante-ingranaggio.attivo svg { transform: none; }
 
 .badge-squadra {
+  white-space: nowrap;
   font-size: 0.85rem;
   font-weight: 600;
   padding: 6px 12px;
@@ -234,7 +237,7 @@ button {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  font-size: 0.8125rem;
+  font-size: min(0.8125rem, 3.5vw);   /* col testo del telefono ingrandito non si toccano */
   font-weight: 600;
   color: var(--testo-secondario);
   transition: color 0.2s ease;
@@ -383,6 +386,10 @@ button {
   margin-top: 6px;
 }
 
+/* Col testo molto grande il nome del turno va sotto la sigla invece di spezzarsi */
+.hero-corpo { flex-wrap: wrap; }
+.hero-corpo > div:last-child { flex: 1 1 min-content; }
+
 .hero-nome {
   font-size: 1.6rem;
   font-weight: 800;
@@ -465,7 +472,7 @@ button {
 .cal-settimana,
 .cal-griglia {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 5px;
 }
 

@@ -15,13 +15,11 @@ export const NOVITA = [
   {
     versione: '2.19',
     elenco: [
-      '📝 Non perdi più quello che scrivi: se chiudi un intervento a metà, o il telefono chiude l’app, riaprendolo lo ritrovi com’era.',
-      '🚉 Luogo: tocca il campo vuoto e trovi gli ultimi luoghi usati; scrivi le prime lettere e trovi le stazioni del compartimento.',
-      '🌙 Se lasci l’app aperta, dopo mezzanotte passa da sola al turno del giorno nuovo.',
-      '👉 Calendario: scorri il dito sulla griglia per cambiare mese. Il tasto Indietro del telefono torna a Oggi.',
-      '🔍 Storico: la ricerca trova anche le parole scritte nel motivo.',
-      '☀️ Tema chiaro più leggibile, e app più veloce quando salvi.',
-      '💶 Busta: a luglio e dicembre il sindacato si conta doppio, come nella busta vera. In Impostazioni controlla che ci sia la quota di un mese normale.',
+      '💶 Da controllare: in Impostazioni → Busta paga → Trattenute, il sindacato deve essere la quota di un mese normale. A luglio e dicembre ora l’app la conta doppia, come nella busta vera.',
+      '📝 Se chiudi un intervento senza salvarlo non lo perdi: in Oggi compare “Intervento da finire”.',
+      '🚉 Luogo: tocca il campo vuoto e trovi gli ultimi usati; scrivi le prime lettere e trovi le stazioni della zona.',
+      '🌙 Dopo mezzanotte l’app passa da sola al turno del giorno nuovo.',
+      '👉 Calendario: scorri il dito di lato per cambiare mese.',
     ],
   },
   {

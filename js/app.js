@@ -17,7 +17,7 @@ import { avviaServiceWorker } from './pwa.js';
 import { assicuraAccesso } from './accesso.js';
 import { mostraNovitaSeServe } from './novita.js';
 import { ricordaTrasferimento } from './trasferimento.js';
-import { avviso } from './dialogo.js';
+import { avviso, chiudiDialogo } from './dialogo.js';
 import { squadraIl } from './turni.js';
 import { oggiISO } from './date.js';
 
@@ -91,6 +91,7 @@ function vaiA(idSchermata) {
 }
 
 window.addEventListener('popstate', (evento) => {
+  chiudiDialogo();   // una domanda rimasta aperta non deve finire su un'altra schermata
   const id = evento.state?.schermata || 'schermata-oggi';
   if (id !== schermataAttiva) mostraSchermata(id);   // uguale = si è chiuso solo il modulo
 });
