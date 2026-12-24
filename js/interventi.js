@@ -108,9 +108,9 @@ function mostraSuggerimenti(input) {
     box.innerHTML = '';
     return;
   }
-  // 📍 = luogo che hai già usato, 🚉 = stazione della mappa
-  box.innerHTML = trovati.map(({ nome, stazione }) => `
-    <button type="button" class="suggerimento" data-valore="${protezioneHtml(nome)}">${stazione ? '🚉' : '📍'} ${protezioneHtml(nome)}</button>
+  // Stessa icona per tutti: prima i luoghi già usati, poi le stazioni della mappa
+  box.innerHTML = trovati.map(({ nome }) => `
+    <button type="button" class="suggerimento" data-valore="${protezioneHtml(nome)}">🚉 ${protezioneHtml(nome)}</button>
   `).join('');
   box.hidden = false;
 }
