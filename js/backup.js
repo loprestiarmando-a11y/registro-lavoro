@@ -115,7 +115,7 @@ export async function importaJSON(file) {
   );
   if (!conferma) return;
 
-  importaTutto(dati);
+  if (!importaTutto(dati)) return;   // l'avviso "memoria piena" lo mostra app.js
   avviso('Backup ripristinato ✅', `${dati.interventi.length} interventi caricati.`);
 }
 

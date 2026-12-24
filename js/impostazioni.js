@@ -154,6 +154,8 @@ export function applicaTema() {
   const scelta = localStorage.getItem(CHIAVE_TEMA) || 'auto';
   const chiaro = scelta === 'chiaro' || (scelta === 'auto' && telefonoChiaro.matches);
   document.documentElement.dataset.tema = chiaro ? 'chiaro' : 'scuro';
+  // Anche la barra del telefono in alto segue il tema
+  document.querySelector('meta[name="theme-color"]').content = chiaro ? '#f3f5f8' : '#0d1117';
 }
 telefonoChiaro.addEventListener('change', applicaTema);
 

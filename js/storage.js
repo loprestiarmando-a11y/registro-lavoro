@@ -8,7 +8,6 @@
 
 import { SCHEMA_PREDEFINITO, DATA_RIFERIMENTO } from './turni.js';
 
-// Nome con cui i dati vengono salvati nel browser
 /**
  * Legge un dato salvato. Se è rovinato (es. telefono spento mentre salvava)
  * l'app si apre lo stesso: parto da vuoto e tengo una copia di quello rovinato.
@@ -25,6 +24,28 @@ function leggiJSON(testo, vuoto) {
   }
 }
 
+/**
+ * Scrive un dato sul telefono. Se non ci riesce (memoria piena) restituisce
+ * false e avvisa l'app: meglio saperlo subito che credere di aver salvato.
+ */
+function scrivi(chiave, valore, { silenzioso = false } = {}) {
+  try {
+    localStorage.setItem(chiave, JSON.stringify(valore));
+    return true;
+  } catch (errore) {
+    console.warn('Salvataggio non riuscito:', errore);
+    if (!silenzioso) window.dispatchEvent(new Event('salvataggio-fallito'));
+    return false;
+  }
+}
+
+/** Cambia solo quando cambiano i dati salvati: serve per non rifare conti già fatti */
+export function improntaDati() {
+  return ['busteReali', 'impostazioni', 'giornate', 'interventi', 'cambiReperibilita']
+    .map((k) => localStorage.getItem(`registroLavoro.${k}`)).join('|');
+}
+
+// Nome con cui le impostazioni vengono salvate nel browser
 const CHIAVE_IMPOSTAZIONI = 'registroLavoro.impostazioni';
 
 /** Le impostazioni di partenza, la prima volta che apri l'app */
@@ -49,7 +70,7 @@ export function leggiImpostazioni() {
 
 /** Salva le impostazioni e avvisa l'app che qualcosa è cambiato */
 export function salvaImpostazioni(impostazioni, { silenzioso = false } = {}) {
-  localStorage.setItem(CHIAVE_IMPOSTAZIONI, JSON.stringify(impostazioni));
+  scrivi(CHIAVE_IMPOSTAZIONI, impostazioni);
   // "silenzioso": non ridisegno tutto (serve mentre compili un modulo,
   // così il campo successivo non perde il cursore)
   if (!silenzioso) avvisaCambiamento();
@@ -82,7 +103,7 @@ export function salvaGiornate(date, dati) {
     if (dati) giornate[iso] = dati;
     else delete giornate[iso];
   }
-  localStorage.setItem(CHIAVE_GIORNATE, JSON.stringify(giornate));
+  scrivi(CHIAVE_GIORNATE, giornate);
   avvisaCambiamento();
 }
 
@@ -109,7 +130,7 @@ export function salvaCambioReperibilita(iso, dati) {
   const cambi = leggiCambiReperibilita();
   if (dati) cambi[iso] = dati;
   else delete cambi[iso];
-  localStorage.setItem(CHIAVE_CAMBI_REP, JSON.stringify(cambi));
+  scrivi(CHIAVE_CAMBI_REP, cambi);
   avvisaCambiamento();
 }
 
@@ -133,22 +154,46 @@ export function leggiInterventi() {
 }
 
 function scriviInterventi(elenco) {
-  localStorage.setItem(CHIAVE_INTERVENTI, JSON.stringify(elenco));
-  avvisaCambiamento();
+  const riuscito = scrivi(CHIAVE_INTERVENTI, elenco);
+  if (riuscito) avvisaCambiamento();
+  return riuscito;
 }
 
-/** Salva un intervento: se esiste già (stesso id) lo sostituisce, altrimenti lo aggiunge */
+/** Salva un intervento: se esiste già (stesso id) lo sostituisce, altrimenti lo aggiunge. false = non salvato */
 export function salvaIntervento(intervento) {
   const elenco = leggiInterventi();
   const posizione = elenco.findIndex((i) => i.id === intervento.id);
   if (posizione >= 0) elenco[posizione] = intervento;
   else elenco.push(intervento);
-  scriviInterventi(elenco);
+  return scriviInterventi(elenco);
 }
 
 /** Elimina l'intervento con quell'id */
 export function eliminaIntervento(id) {
   scriviInterventi(leggiInterventi().filter((i) => i.id !== id));
+}
+
+// ---------------------------------------------------------
+// BOZZE: quello che stavi scrivendo in un modulo non ancora salvato
+// { "nuovo": { …campi… },              // iniziato da Oggi
+//   "nuovo-2026-12-05": { …campi… },   // iniziato dal Calendario, su quel giorno
+//   "<id intervento>": { …campi… } }   // modifica di un intervento
+// ---------------------------------------------------------
+const CHIAVE_BOZZE = 'registroLavoro.bozze';
+
+export function leggiBozze() {
+  return leggiJSON(localStorage.getItem(CHIAVE_BOZZE), {});
+}
+
+/**
+ * Salva (o cancella, con dati = null) la bozza di un modulo. false = non salvata
+ * (senza avvisi: la finestra "memoria piena" serve quando tocchi Salva, non mentre scrivi)
+ */
+export function salvaBozza(chiave, dati) {
+  const bozze = leggiBozze();
+  if (dati) bozze[chiave] = dati;
+  else delete bozze[chiave];
+  return scrivi(CHIAVE_BOZZE, bozze, { silenzioso: true });
 }
 
 // ---------------------------------------------------------
@@ -167,7 +212,7 @@ export function salvaBustaReale(mese, dati) {
   const buste = leggiBusteReali();
   if (dati) buste[mese] = dati;
   else delete buste[mese];
-  localStorage.setItem(CHIAVE_BUSTE_REALI, JSON.stringify(buste));
+  scrivi(CHIAVE_BUSTE_REALI, buste);
   window.dispatchEvent(new Event('busta-aggiornata'));
 }
 
@@ -191,15 +236,18 @@ export function esportaTutto() {
   };
 }
 
-/** Sostituisce TUTTI i dati con quelli di un backup (già controllato) */
+/** Sostituisce TUTTI i dati con quelli di un backup (già controllato). false = non tutto è stato salvato */
 export function importaTutto(backup) {
-  localStorage.setItem(CHIAVE_IMPOSTAZIONI, JSON.stringify(backup.impostazioni));
-  localStorage.setItem(CHIAVE_GIORNATE, JSON.stringify(backup.giornate));
-  localStorage.setItem(CHIAVE_INTERVENTI, JSON.stringify(backup.interventi));
+  let riuscito = scrivi(CHIAVE_IMPOSTAZIONI, backup.impostazioni)
+    && scrivi(CHIAVE_GIORNATE, backup.giornate)
+    && scrivi(CHIAVE_INTERVENTI, backup.interventi);
   // I backup fatti prima di questa funzione non hanno i cambi di reperibilità
-  localStorage.setItem(CHIAVE_CAMBI_REP, JSON.stringify(backup.cambiReperibilita || {}));
-  localStorage.setItem(CHIAVE_BUSTE_REALI, JSON.stringify(backup.busteReali || {}));
+  riuscito = riuscito && scrivi(CHIAVE_CAMBI_REP, backup.cambiReperibilita || {})
+    && scrivi(CHIAVE_BUSTE_REALI, backup.busteReali || {});
+  // Le bozze erano dei dati di prima: coprirebbero quelli del backup
+  if (riuscito) localStorage.removeItem(CHIAVE_BOZZE);
   avvisaCambiamento();
+  return riuscito;
 }
 
 /** Data e ora dell'ultimo backup esportato (o null se mai fatto) */

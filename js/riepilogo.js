@@ -173,7 +173,7 @@ export function disegnaRiepilogo() {
     { icona: '🔧', titolo: 'Interventi totali', valore: r.totaleInterventi, unita: r.totaleInterventi === 1 ? 'uscita' : 'uscite' },
   ];
   const reperibilita = [
-    { icona: '📟', titolo: 'Giorni reperibile', valore: r.squadraScelta ? r.reperibile.length : '–', unita: r.squadraScelta ? giorniParola(r.reperibile.length) : '', giorni: r.reperibile },
+    { icona: '📟', titolo: 'Giorni reperibile', valore: r.squadraScelta ? r.reperibile.length : '–', unita: r.squadraScelta ? giorniParola(r.reperibile.length) : '', giorni: r.reperibile, extra: r.squadraScelta ? '' : '<p class="tile-giorni">Scegli la squadra in Impostazioni</p>' },
     { icona: '📞', titolo: 'Chiamate', valore: r.chiamate, unita: r.chiamate === 1 ? 'chiamata' : 'chiamate', giorni: r.giorniChiamate },
     { icona: '📲', titolo: 'Chiamate in disponibilità', valore: r.chiamateDisp, unita: r.chiamateDisp === 1 ? 'chiamata' : 'chiamate', giorni: r.giorniChiamateDisp },
   ];
@@ -201,13 +201,16 @@ export function disegnaRiepilogo() {
     ${htmlGruppo('Assenze', assenze)}
     ${nomiAZero.length ? `<p class="riepilogo-zero"><b>A zero questo mese:</b> ${nomiAZero.join(', ')}.</p>` : ''}
 
-    <p class="nota-conteggio">
+    <details class="spiegazione">
+      <summary>Come si contano</summary>
+      <p class="testo-aiuto">
       Trasferte, indennità e mansioni superiori si contano a <b>giorni</b>:
       più interventi nello stesso giorno valgono 1. Se in un giorno ci sono sia
       trasferta sia indennità, conta come <b>trasferta</b>. Le chiamate in reperibilità
       e in disponibilità si contano una per intervento. Lo straordinario è la
       <b>somma delle ore</b> di tutti gli interventi del mese.
-    </p>
+      </p>
+    </details>
   `;
 
   contenitore.querySelectorAll('[data-direzione]').forEach((pulsante) => {

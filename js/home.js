@@ -8,7 +8,7 @@ import { leggiImpostazioni, leggiGiornate } from './storage.js';
 import { infoGiorno, testoOrario, TIPI_TURNO } from './turni.js';
 import { oggiISO, aggiungiGiorni, formatoLungo, maiuscola } from './date.js';
 import { htmlSceltaSquadra, attivaSceltaSquadra } from './impostazioni.js';
-import { apriModulo, interventiDelGiorno, htmlCardIntervento, attivaCardInterventi } from './interventi.js';
+import { apriModulo, bozzeDaFinire, interventiDelGiorno, htmlCardIntervento, attivaCardInterventi } from './interventi.js';
 import { serveBackup, giorniDallUltimoBackup } from './backup.js';
 import { protezioneHtml } from './utili.js';
 import { htmlRiquadroRecuperi } from './recuperi.js';
@@ -57,15 +57,25 @@ function disegnaInterventiOggi() {
   const contenitore = document.getElementById('interventi-oggi');
   const lista = interventiDelGiorno(oggiISO());
 
+  // Moduli chiusi senza salvare: li tocchi e riprendi da dove eri
+  const bozze = bozzeDaFinire();
+  const htmlBozze = bozze.map(({ dati, opzioni }, n) => `
+    <button type="button" class="striscia striscia-gialla striscia-bozza" data-bozza="${n}">
+      <span>📝 ${opzioni.intervento ? 'Modifiche' : 'Intervento'} da finire${dati.data ? ` · ${formatoLungo(dati.data)}` : ''}</span>
+      <span aria-hidden="true">›</span>
+    </button>`).join('');
+
   if (lista.length === 0) {
-    contenitore.innerHTML = '<p class="testo-vuoto">Nessun intervento registrato oggi.</p>';
-    return;
-  }
-  contenitore.innerHTML = `
+    contenitore.innerHTML = `${htmlBozze}<p class="testo-vuoto">Nessun intervento registrato oggi.</p>`;
+  } else contenitore.innerHTML = `
+    ${htmlBozze}
     <p class="etichetta titolo-sezione">Interventi di oggi · ${lista.length}</p>
     ${lista.map((i) => htmlCardIntervento(i)).join('')}
   `;
   attivaCardInterventi(contenitore);
+  contenitore.querySelectorAll('[data-bozza]').forEach((striscia) => {
+    striscia.addEventListener('click', () => apriModulo(bozze[striscia.dataset.bozza].opzioni));
+  });
 }
 
 /** Disegna la schermata Oggi */
@@ -96,7 +106,7 @@ export function disegnaHome() {
 
   // ---- Note sotto l'orario di oggi ----
   let note = '';
-  if (oggi.festa) note += `<p class="nota nota-festa">🎉 Oggi è festa: ${oggi.festa}</p>`;
+  if (oggi.festa && oggi.codice !== 'FEST') note += `<p class="nota nota-festa">🎉 Oggi è festa: ${oggi.festa}</p>`;
   if (oggi.cambioRep) {
     const collega = oggi.cambioRep.collega ? ` (${protezioneHtml(oggi.cambioRep.collega)})` : '';
     note += oggi.cambioRep.stato === 'presa'

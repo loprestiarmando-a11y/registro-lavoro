@@ -13,6 +13,16 @@ import { utenteCorrente } from './accesso.js';
 
 export const NOVITA = [
   {
+    versione: '2.19',
+    elenco: [
+      '💶 Da controllare: in Impostazioni → Busta paga → Trattenute, il sindacato deve essere la quota di un mese normale. A luglio e dicembre ora l’app la conta doppia, come nella busta vera.',
+      '📝 Se chiudi un intervento senza salvarlo non lo perdi: in Oggi compare “Intervento da finire”.',
+      '🚉 Luogo: tocca il campo vuoto e trovi gli ultimi usati; scrivi le prime lettere e trovi le stazioni della zona.',
+      '🌙 Dopo mezzanotte l’app passa da sola al turno del giorno nuovo.',
+      '👉 Calendario: scorri il dito di lato per cambiare mese.',
+    ],
+  },
+  {
     versione: '2.18',
     elenco: [
       '🏠 Oggi più ordinata: il turno di domani è dentro il riquadro di oggi, e ore a recupero, recuperi 7814, festività soppresse, ferie e riposi 7811 sono in un solo riquadro "I tuoi saldi". Per sapere come si usano tocca la (i).',

@@ -5,6 +5,8 @@
    ========================================================= */
 
 :root {
+  color-scheme: dark;   /* calendarietti, orologi e barre del browser scuri */
+
   /* Sfondi */
   --sfondo:            #0d1117;   /* sfondo generale, quasi nero-blu */
   --sfondo-card:       #161b22;   /* riquadri */
@@ -16,7 +18,7 @@
   --testo-secondario:  #a3acb9;   /* grigio chiaro: si legge anche sotto il sole */
 
   /* Colore principale dell'app (pulsanti, scheda attiva) */
-  --accento:           #3b82f6;
+  --accento:           #2563eb;
   --accento-chiaro:    #60a5fa;
 
   /* Colori dei turni (usati dal calendario, passo 2) */
@@ -27,6 +29,11 @@
   /* Testi colorati (avvisi): nel tema chiaro diventano più scuri */
   --testo-giallo:      #facc15;
   --testo-arancio:     #fb923c;
+  --testo-verde:       #34d399;
+  --testo-acqua:       #2dd4bf;
+  --testo-viola:       #a78bfa;
+  --testo-rosso:       #f87171;
+  --testo-corso:       #a5b4fc;
 
   /* Misure */
   --raggio:            16px;      /* arrotondamento degli angoli */
@@ -82,6 +89,8 @@ button {
 }
 
 .intestazione h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -107,6 +116,7 @@ button {
 .nav-pulsante.pulsante-ingranaggio.attivo svg { transform: none; }
 
 .badge-squadra {
+  white-space: nowrap;
   font-size: 0.85rem;
   font-weight: 600;
   padding: 6px 12px;
@@ -185,7 +195,7 @@ button {
   width: 100%;
   min-height: 60px;
   border-radius: var(--raggio);
-  background: linear-gradient(135deg, var(--accento), #2563eb);
+  background: linear-gradient(135deg, #2f6df0, #1d4ed8);
   color: #fff;
   font-size: 1.15rem;
   font-weight: 700;
@@ -227,7 +237,7 @@ button {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  font-size: 0.8125rem;
+  font-size: min(0.8125rem, 3.5vw);   /* col testo del telefono ingrandito non si toccano */
   font-weight: 600;
   color: var(--testo-secondario);
   transition: color 0.2s ease;
@@ -376,6 +386,10 @@ button {
   margin-top: 6px;
 }
 
+/* Col testo molto grande il nome del turno va sotto la sigla invece di spezzarsi */
+.hero-corpo { flex-wrap: wrap; }
+.hero-corpo > div:last-child { flex: 1 1 min-content; }
+
 .hero-nome {
   font-size: 1.6rem;
   font-weight: 800;
@@ -458,7 +472,7 @@ button {
 .cal-settimana,
 .cal-griglia {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 5px;
 }
 
@@ -500,7 +514,7 @@ button {
 
 /* Giorno toccato */
 .cal-giorno.selezionato {
-  background: #2b3442;
+  background: color-mix(in srgb, var(--accento) 22%, var(--sfondo-card-alto));
   border-color: var(--testo-secondario);
 }
 
@@ -696,7 +710,6 @@ button {
   border-radius: 12px;
   padding: 12px 14px;
   min-height: 50px;
-  color-scheme: dark;   /* calendarietto del browser scuro */
 }
 
 .campo input:focus {
@@ -837,7 +850,7 @@ button {
 }
 
 .tipo-trasferta { background: rgba(59, 130, 246, 0.18); color: var(--accento-chiaro); }
-.tipo-indennita { background: rgba(20, 184, 166, 0.18); color: #2dd4bf; }
+.tipo-indennita { background: rgba(20, 184, 166, 0.18); color: var(--testo-acqua); }
 
 .ci-tag {
   display: flex;
@@ -855,23 +868,23 @@ button {
 }
 
 .tag-rep  { color: var(--testo-giallo); }
-.tag-mans { color: #fb923c; }
-.tag-stra { color: #a78bfa; }
-.tag-disp { color: #34d399; }
+.tag-mans { color: var(--testo-arancio); }
+.tag-stra { color: var(--testo-viola); }
+.tag-disp { color: var(--testo-verde); }
 .tag-spese { color: var(--testo-giallo); }
-.busta-ok .busta-importo { color: #34d399; }
+.busta-ok .busta-importo { color: var(--testo-verde); }
 .busta-diff .busta-importo { color: var(--testo-giallo); }
 .tabella-annua { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9rem; }
 .tabella-annua th, .tabella-annua td { padding: 6px 4px; text-align: right; border-bottom: 1px solid rgba(255,255,255,0.08); }
 .tabella-annua th:first-child, .tabella-annua td:first-child { text-align: left; }
 .blocco-spese .riga-due { margin-top: 10px; }
-.saldo-ore { font-size: 1.8rem; font-weight: 800; color: #a78bfa; margin: 4px 0; }
+.saldo-ore { font-size: 1.8rem; font-weight: 800; color: var(--testo-viola); margin: 4px 0; }
 .saldo-ferie { font-size: 1.8rem; font-weight: 800; color: #22d3ee; margin: 4px 0; }
 .turno-ro { --colore-turno: #a78bfa; --testo-turno: #1e1033; }
 .turno-fs { --colore-turno: #2dd4bf; --testo-turno: #042f2e; }
 .turno-don { --colore-turno: #f87171; --testo-turno: #450a0a; }
 .turno-stu { --colore-turno: #60a5fa; --testo-turno: #0b1f3a; }
-.saldo-fs { font-size: 1.8rem; font-weight: 800; color: #2dd4bf; margin: 4px 0; }
+.saldo-fs { font-size: 1.8rem; font-weight: 800; color: var(--testo-acqua); margin: 4px 0; }
 
 /* Straordinario nel modulo: orari e totale ore */
 .blocco-straordinario[hidden] { display: none; }
@@ -893,7 +906,7 @@ button {
 .busta-titolo { font-weight: 700; font-size: 1.05rem; }
 .busta-periodo { font-size: 0.85rem; color: var(--testo-secondario); margin-top: 2px; }
 .busta-netto-etichetta { margin-top: 14px; font-size: 0.85rem; color: var(--testo-secondario); }
-.busta-netto { font-size: 2.2rem; font-weight: 800; color: #34d399; line-height: 1.1; }
+.busta-netto { font-size: 2.2rem; font-weight: 800; color: var(--testo-verde); line-height: 1.1; }
 .busta-totali {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -924,7 +937,7 @@ button {
 .busta-dettaglio { font-size: 0.8125rem; color: var(--testo-secondario); margin-top: 2px; }
 .busta-importo { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .busta-figurativa { opacity: 0.6; }
-.busta-esente { color: #34d399; font-weight: 600; }
+.busta-esente { color: var(--testo-verde); font-weight: 600; }
 .modulo-busta select.selettore { width: 100%; }
 
 /* Pallino "ci sono interventi" nel calendario */
@@ -1205,7 +1218,7 @@ body.foglio-aperto {
 }
 
 .errore {
-  color: #f87171;
+  color: var(--testo-rosso);
   font-weight: 600;
   min-height: 1em;
   margin-bottom: -8px;
@@ -1218,7 +1231,7 @@ body.foglio-aperto {
 .pulsante-pericolo {
   min-height: 50px;
   border-radius: 12px;
-  color: #f87171;
+  color: var(--testo-rosso);
   font-weight: 700;
   border: 1px solid rgba(248, 113, 113, 0.4);
 }
@@ -1379,7 +1392,6 @@ body.foglio-aperto {
   border: none;
   outline: none;
   padding: 12px 0;
-  color-scheme: dark;
 }
 
 /* Menu dei mesi */
@@ -1393,7 +1405,6 @@ body.foglio-aperto {
   border: 1px solid var(--bordo);
   border-radius: 14px;
   padding: 0 14px;
-  color-scheme: dark;
 }
 
 /* Pulsanti filtro per tipo */
@@ -1578,9 +1589,9 @@ body.foglio-aperto {
   margin-bottom: 8px;
 }
 
-.stato-backup.verde  { color: #4ade80; }
+.stato-backup.verde  { color: var(--testo-verde); }
 .stato-backup.giallo { color: var(--testo-giallo); }
-.stato-backup.rosso  { color: #f87171; }
+.stato-backup.rosso  { color: var(--testo-rosso); }
 
 /* Promemoria nella schermata Oggi */
 .promemoria {
@@ -1764,7 +1775,6 @@ span.cella-schema {
   border: 1px solid var(--bordo);
   border-radius: 12px;
   padding: 0 14px;
-  color-scheme: dark;
 }
 
 .spazio-sopra {
@@ -1797,7 +1807,7 @@ span.cella-schema {
 /* Giorno festivo nel calendario: numero in rosso */
 .cal-giorno.festivo .cal-numero,
 .segno-festivo {
-  color: #f87171;
+  color: var(--testo-rosso);
   font-weight: 800;
 }
 
@@ -1807,7 +1817,7 @@ span.cella-schema {
 
 .nota-festa {
   border-left-color: #f87171;
-  color: #fca5a5;
+  color: var(--testo-rosso);
 }
 
 /* =========================================================
@@ -1971,7 +1981,7 @@ body.bloccato {
 .recupero.urgente { border-left-color: var(--testo-giallo); }
 .recupero.urgente .recupero-stato { color: var(--testo-giallo); font-weight: 700; }
 .recupero.scaduto { border-left-color: #f87171; opacity: 0.8; }
-.recupero.scaduto .recupero-stato { color: #f87171; font-weight: 700; }
+.recupero.scaduto .recupero-stato { color: var(--testo-rosso); font-weight: 700; }
 .recupero.in-arrivo { border-left-color: var(--bordo); }
 
 /* Riquadro "Novità" dopo un aggiornamento */
@@ -2045,7 +2055,7 @@ body.bloccato {
 }
 
 .stato-4me.da-inserire { color: var(--testo-giallo); }
-.stato-4me.inserita    { color: #4ade80; }
+.stato-4me.inserita    { color: var(--testo-verde); }
 
 .pulsante-4me {
   min-height: 38px;
@@ -2077,7 +2087,7 @@ body.bloccato {
 /* =========================================================
    Versione 2.05 – Corso / formazione
    ========================================================= */
-.tipo-formazione { background: rgba(129, 140, 248, 0.18); color: #a5b4fc; }
+.tipo-formazione { background: rgba(129, 140, 248, 0.18); color: var(--testo-corso); }
 
 /* Ora i tipi sono 3: Trasferta, Indennità, Corso */
 .scelta-tipo-griglia {
@@ -2121,7 +2131,7 @@ body.bloccato {
   background-repeat: no-repeat;
 }
 .turno-rng { --colore-turno: #fb923c; --testo-turno: #3b1d06; }
-.saldo-rng { font-size: 1.8rem; font-weight: 800; color: #fb923c; margin: 4px 0; }
+.saldo-rng { font-size: 1.8rem; font-weight: 800; color: var(--testo-arancio); margin: 4px 0; }
 
 /* ---- Gestione telefoni (solo amministratore) ---- */
 .riga-gestione { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--bordo); }
@@ -2148,7 +2158,7 @@ body.bloccato {
 .card-trasferimento { border-color: #3b82f6; }
 .passi-trasferimento { padding-left: 20px; margin: 8px 0 12px; }
 .passi-trasferimento li { margin: 4px 0; }
-.codice-trasferimento { font-size: 2rem; font-weight: 800; letter-spacing: 4px; text-align: center; color: #60a5fa; margin: 6px 0; }
+.codice-trasferimento { font-size: 2rem; font-weight: 800; letter-spacing: 4px; text-align: center; color: var(--accento-chiaro); margin: 6px 0; }
 
 /* ---- Oggi: riquadro "I tuoi saldi" ---- */
 .rv-sotto { margin-top: 2px; font-size: 0.8125rem; color: var(--testo-secondario); line-height: 1.35; }
@@ -2184,14 +2194,51 @@ body.bloccato {
    lo scegli in Impostazioni → App)
    ========================================================= */
 :root[data-tema="chiaro"] {
-  --testo-giallo: #a16207; --testo-arancio: #c2410c;
+  color-scheme: light;
+  --accento: #2563eb; --accento-chiaro: #1d4ed8;
+  --testo-giallo: #854d0e; --testo-arancio: #c2410c; --testo-verde: #047857; --testo-acqua: #0f766e;
+  --testo-viola: #6d28d9; --testo-rosso: #b91c1c; --testo-corso: #4338ca;
   --sfondo: #f3f5f8; --sfondo-card: #ffffff; --sfondo-card-alto: #eef1f5; --bordo: #d5dae1;
   --testo: #111827; --testo-secondario: #4b5563; --turno-mn: #1f2937;
 }
 :root[data-tema="chiaro"] .intestazione { background: rgba(243, 245, 248, 0.9); }
 :root[data-tema="chiaro"] .barra-navigazione { background: rgba(255, 255, 255, 0.95); }
 :root[data-tema="chiaro"] .foglio-testa { background: rgba(243, 245, 248, 0.95); }
-:root[data-tema="chiaro"] .stato-4me.inserita { color: #15803d; }
 :root[data-tema="chiaro"] .striscia-gialla { color: #854d0e; }
 :root[data-tema="chiaro"] .striscia-blu { color: #1e40af; }
 :root[data-tema="chiaro"] .turno-m, :root[data-tema="chiaro"] .turno-n { --testo-turno: #ffffff; }
+/* iPhone: ora e batteria sono sempre bianche, quindi dietro serve una fascia scura */
+:root[data-tema="chiaro"] body::before {
+  content: ''; position: fixed; top: 0; left: 0; right: 0; z-index: 11;
+  height: env(safe-area-inset-top); background: #0d1117;
+}
+
+/* =========================================================
+   COMODITÀ E ACCESSIBILITÀ
+   ========================================================= */
+/* Da tastiera si vede sempre dove sei */
+:focus-visible { outline: 2px solid var(--accento-chiaro); outline-offset: 2px; }
+
+/* Conferma veloce in basso, sopra la barra di navigazione */
+.messaggio-veloce {
+  position: fixed; left: 50%; bottom: calc(var(--altezza-nav) + env(safe-area-inset-bottom) + 12px); z-index: 60;
+  width: max-content; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 999px;
+  background: var(--testo); color: var(--sfondo); font-size: 0.95rem; font-weight: 600; text-align: center;
+  opacity: 0; transform: translate(-50%, 12px); pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+}
+.messaggio-veloce.visibile { opacity: 1; transform: translate(-50%, 0); }
+
+/* Campo obbligatorio dimenticato nel modulo intervento */
+.mancante > span:first-child { color: var(--testo-rosso); font-weight: 700; }
+.mancante input:not([type="radio"]), .mancante .scelta-tipo > span { border-color: var(--testo-rosso); }
+
+.avviso-bozza { cursor: default; }
+.avviso-bozza .pulsante-secondario { flex: none; min-height: 44px; }
+
+/* Scorrendo la griglia di lato cambia mese: su e giù scorre la pagina */
+.cal-griglia { touch-action: pan-y; }
+
+/* Chi ha tolto le animazioni dal telefono non le vede nemmeno qui */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

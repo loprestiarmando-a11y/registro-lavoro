@@ -8,12 +8,12 @@
 
 import {
   leggiImpostazioni, leggiGiornate, leggiInterventi,
-  salvaIntervento, eliminaIntervento,
+  salvaIntervento, eliminaIntervento, leggiBozze, salvaBozza, avvisaCambiamento,
 } from './storage.js';
 import { infoGiorno } from './turni.js';
 import { oggiISO, formatoLungo, maiuscola } from './date.js';
 import { protezioneHtml, nuovoId, normalizza } from './utili.js';
-import { chiediConferma } from './dialogo.js';
+import { chiediConferma, chiudiDialogo, messaggioVeloce } from './dialogo.js';
 import { serve4me, htmlRiga4me, cambiaStato4me } from './quattrome.js';
 import { STAZIONI } from './stazioni.js';
 
@@ -26,7 +26,12 @@ export const NOMI_TIPO = {
 
 // ---- Stato del modulo ----
 let moduloAperto = false;
+let staChiudendo = false;          // la chiusura arriva un attimo dopo il tocco: intanto ignoro i doppi tocchi
+let datiPartenza = null;           // com'era il modulo appena aperto: se non cambia niente, niente bozza
 let interventoInModifica = null;   // null = nuovo intervento
+let dataRichiesta = null;          // giorno toccato nel Calendario (null = oggi)
+let chiamante = null;              // il pulsante che ha aperto il modulo: alla chiusura ci torno
+let salvaBozzaOra = null;          // salva subito la bozza in attesa (null = niente da salvare)
 
 // =========================================================
 // ELENCHI E CARD (usati da Oggi, Calendario e poi Storico)
@@ -54,12 +59,24 @@ function luoghiUsati() {
 
 // Luoghi già usati, calcolati all'apertura del modulo
 let luoghiPerSuggerimenti = [];
+let luoghiRecenti = [];   // gli ultimi usati: li propongo appena tocchi il campo vuoto
 const MAX_SUGGERIMENTI = 6;
 
 /**
  * I luoghi che contengono il testo scritto.
  * Prima quelli che INIZIANO con il testo, poi gli altri.
  */
+/** Gli ultimi luoghi usati, dal più recente, senza doppioni */
+function ultimiLuoghi() {
+  const visti = new Map();
+  const recenti = [...leggiInterventi()].sort((a, b) => (b.data + b.oraInizio).localeCompare(a.data + a.oraInizio));
+  for (const l of recenti.flatMap((i) => i.luoghi)) {
+    if (!visti.has(normalizza(l))) visti.set(normalizza(l), l);
+    if (visti.size === MAX_SUGGERIMENTI) break;
+  }
+  return [...visti.values()];
+}
+
 /** "Milano C.le" → ['milano', 'c.le']: parole minuscole, senza accenti */
 const parole = (nome) => normalizza(nome).replace(/[-/'’]/g, ' ').split(/\s+/).filter(Boolean);
 
@@ -81,7 +98,7 @@ function stessoLuogo(usato, stazione) {
 
 function trovaSuggerimenti(testo) {
   const cercato = normalizza(testo);
-  if (!cercato) return [];
+  if (!cercato) return luoghiRecenti.map((nome) => ({ nome }));
   // Prima i luoghi che hai già usato, poi le stazioni della mappa (senza doppioni)
   // Una stazione che hai già scritto (anche abbreviata) non la ripropongo: resta il tuo nome
   const tutti = [
@@ -192,7 +209,7 @@ function htmlRigaLuogo(valore = '') {
       <span class="numero-tappa"></span>
       <div class="campo-luogo">
         <input type="text" name="luogo" value="${protezioneHtml(valore)}"
-               placeholder="Es. Firenze SMN" autocomplete="off">
+               placeholder="Es. Milano Centrale" aria-label="Luogo" autocomplete="off">
         <div class="suggerimenti" hidden></div>
       </div>
       <button type="button" class="rimuovi-luogo" aria-label="Rimuovi tappa">✕</button>
@@ -280,16 +297,25 @@ function aggiornaInfoGiorno(foglio) {
  */
 export function apriModulo({ intervento = null, data = null } = {}) {
   interventoInModifica = intervento;
+  dataRichiesta = data;
   luoghiPerSuggerimenti = luoghiUsati();
-  const d = intervento || {
+  luoghiRecenti = ultimiLuoghi();
+  const partenza = intervento || {
     data: data || oggiISO(), oraInizio: '', oraFine: '', tipo: '',
     motivazione: '', luoghi: [''], mansioniSuperiori: false, reperibilita: false,
   };
+  datiPartenza = partenza;
+  // Avevi iniziato a scrivere e il modulo si è chiuso? Riparto da lì
+  const bozza = leggiBozze()[chiaveBozza()];
+  // Bozza nuova di un altro giorno: lo faccio notare, per non segnare il lavoro nel giorno sbagliato
+  const altroGiorno = bozza && !intervento && bozza.data !== (data || oggiISO());
+  const d = bozza ? { ...partenza, ...bozza, luoghi: bozza.luoghi.length ? bozza.luoghi : [''] } : partenza;
 
+  if (!moduloAperto) chiamante = document.activeElement;
   const foglio = document.getElementById('foglio-intervento');
   foglio.innerHTML = `
     <div class="foglio-sfondo" data-chiudi></div>
-    <div class="foglio" role="dialog" aria-modal="true">
+    <div class="foglio" role="dialog" aria-modal="true" aria-label="${intervento ? 'Modifica intervento' : 'Nuovo intervento'}">
       <div class="foglio-testa">
         <button type="button" class="foglio-chiudi" data-chiudi aria-label="Chiudi">✕</button>
         <h2>${intervento ? 'Modifica intervento' : 'Nuovo intervento'}</h2>
@@ -297,6 +323,12 @@ export function apriModulo({ intervento = null, data = null } = {}) {
       </div>
 
       <form id="modulo-intervento" class="modulo" novalidate>
+        ${bozza ? `
+          <div class="striscia ${altroGiorno ? 'striscia-gialla' : 'striscia-blu'} avviso-bozza">
+            <span>${intervento ? 'Modifiche non ancora salvate' : 'Non ancora salvato'}${altroGiorno && bozza.data
+              ? `: attento, è di <b>${formatoLungo(bozza.data)}</b>` : ''}</span>
+            <button type="button" class="pulsante-secondario piccolo" id="scarta-bozza">${intervento ? 'Annulla modifiche' : 'Ricomincia'}</button>
+          </div>` : ''}
         <label class="campo">
           <span>Data</span>
           <input type="date" name="data" value="${d.data}" required>
@@ -418,36 +450,114 @@ export function apriModulo({ intervento = null, data = null } = {}) {
 
   foglio.classList.add('aperto');
   document.body.classList.add('foglio-aperto');
+  bloccaSfondo(true);
   aggiornaNumeriTappe(foglio);
   aggiornaInfoGiorno(foglio);
   aggiornaStraordinario(foglio);
 
   // Aggiungo un passo nella "cronologia": così il tasto Indietro
   // del telefono chiude il modulo invece di uscire dall'app
-  if (!moduloAperto) history.pushState({ foglio: true }, '');
+  if (!moduloAperto) {
+    history.pushState({ foglio: true }, '');
+  }
   moduloAperto = true;
 
   attivaModulo(foglio);
 }
 
+/** Con il modulo aperto, tastiera e lettore dello schermo non arrivano alla pagina sotto */
+function bloccaSfondo(blocca) {
+  document.querySelectorAll('.intestazione, .contenuto, .barra-navigazione').forEach((el) => { el.inert = blocca; });
+}
+
+// Ogni modulo ha la sua bozza: iniziarne uno non cancella l'altro
+const chiaveBozza = () => interventoInModifica?.id || (dataRichiesta ? `nuovo-${dataRichiesta}` : 'nuovo');
+
+/** Il modulo è uguale a quando l'hai aperto? (campi vuoti, mancanti e spenti sono la stessa cosa) */
+function nienteDiNuovo(dati) {
+  return Object.keys(dati).every((k) => {
+    if (k === 'luoghi') return dati.luoghi.join('\n') === datiPartenza.luoghi.filter(Boolean).join('\n');
+    // Spunta spenta prima e dopo: gli orari dello straordinario non contano
+    if (['straordinarioInizio', 'straordinarioFine', 'minutiStraordinario'].includes(k) && !dati.straordinario && !datiPartenza.straordinario) return true;
+    return (dati[k] || '') === (datiPartenza[k] || '');
+  });
+}
+
+/** Le bozze da finire, per il promemoria in Oggi: dalla più recente */
+export function bozzeDaFinire() {
+  const interventi = leggiInterventi();
+  return Object.entries(leggiBozze()).map(([chiave, dati]) => {
+    const intervento = interventi.find((i) => i.id === chiave) || null;
+    const nuovo = chiave.startsWith('nuovo');
+    return { dati, valida: nuovo || intervento, opzioni: intervento ? { intervento } : { data: chiave.slice(6) || null } };
+  }).filter((b) => b.valida).sort((a, b) => (b.dati.data || '').localeCompare(a.dati.data || ''));
+}
+
+/** Tra mezzo secondo salvo la bozza: se il modulo si chiude per sbaglio non perdi niente */
+function preparaBozza(foglio) {
+  if (!moduloAperto || staChiudendo) return;   // appena salvato o chiuso: non ricreo la bozza
+  clearTimeout(salvaBozzaOra?.timer);
+  const chiave = chiaveBozza();
+  const salva = () => {
+    clearTimeout(salva.timer);
+    salvaBozzaOra = null;
+    const dati = leggiModulo(foglio);
+    return salvaBozza(chiave, nienteDiNuovo(dati) ? null : dati);
+  };
+  salva.timer = setTimeout(salva, 500);
+  salvaBozzaOra = salva;
+}
+
+/** Salvato, eliminato o scartato: la bozza non serve più */
+function buttaBozza() {
+  clearTimeout(salvaBozzaOra?.timer);
+  salvaBozzaOra = null;
+  if (leggiBozze()[chiaveBozza()]) salvaBozza(chiaveBozza(), null);
+}
+
+// Esci dall'app a metà: il telefono potrebbe chiuderla, quindi salvo subito la bozza
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') salvaBozzaOra?.();
+});
+
 /** Chiude il modulo (passando dalla cronologia, vedi sopra) */
 function chiudiModulo() {
-  if (moduloAperto) history.back();   // fa scattare "popstate" qui sotto
+  if (!moduloAperto || staChiudendo) return;
+  staChiudendo = true;
+  history.back();   // fa scattare "popstate" qui sotto
 }
 
 /** Nasconde davvero il foglio */
 function nascondiFoglio() {
+  const riuscita = salvaBozzaOra ? salvaBozzaOra() : true;
+  if (!riuscita) messaggioVeloce('Memoria piena: bozza non salvata');
+  else if (leggiBozze()[chiaveBozza()]) messaggioVeloce('Non ancora salvato: lo ritrovi in Oggi');
   moduloAperto = false;
+  staChiudendo = false;
+  bloccaSfondo(false);
   interventoInModifica = null;
   const foglio = document.getElementById('foglio-intervento');
   foglio.classList.remove('aperto');
   document.body.classList.remove('foglio-aperto');
   foglio.innerHTML = '';
+  avvisaCambiamento();   // Oggi mostra (o toglie) il promemoria della bozza
+  if (chiamante?.isConnected) chiamante.focus({ preventScroll: true });
 }
+
+// Tasto Esc (sul computer) → chiudo il foglio
+document.addEventListener('keydown', (evento) => {
+  if (evento.key === 'Escape' && moduloAperto) chiudiModulo();
+});
 
 // Tasto Indietro (o history.back()) → chiudo il foglio
 window.addEventListener('popstate', () => {
-  if (moduloAperto) nascondiFoglio();
+  if (!moduloAperto) return;
+  // C'è una domanda aperta sopra il modulo ("Eliminare?"): Indietro chiude solo quella
+  if (chiudiDialogo()) {
+    history.pushState({ foglio: true }, '');
+    return;
+  }
+  nascondiFoglio();
 });
 
 /** Collega tutti i pulsanti e i campi del modulo */
@@ -457,6 +567,18 @@ function attivaModulo(foglio) {
 
   // Cambio data → aggiorno l'info sul turno
   foglio.querySelector('[name="data"]').addEventListener('change', () => aggiornaInfoGiorno(foglio));
+
+  // Ogni modifica aggiorna la bozza e toglie il segno rosso dal campo
+  foglio.querySelector('#modulo-intervento').addEventListener('input', () => preparaBozza(foglio));
+  foglio.querySelector('#modulo-intervento').addEventListener('change', (evento) => {
+    evento.target.closest('.mancante')?.classList.remove('mancante');
+    preparaBozza(foglio);
+  });
+  foglio.querySelector('#scarta-bozza')?.addEventListener('click', async () => {
+    if (!await chiediConferma('Buttare quello che hai scritto?', 'Non si potrà recuperare.', 'Butta')) return;
+    buttaBozza();
+    apriModulo(interventoInModifica ? { intervento: interventoInModifica } : { data: dataRichiesta });
+  });
 
   // Straordinario: spunta e orari → ricalcolo le ore
   ['straordinario', 'straordinarioInizio', 'straordinarioFine'].forEach((nome) => {
@@ -488,6 +610,7 @@ function attivaModulo(foglio) {
     if (rimuovi) {
       rimuovi.closest('.riga-luogo').remove();
       aggiornaNumeriTappe(foglio);
+      preparaBozza(foglio);
       return;
     }
     // Tocco su un suggerimento = lo scrivo nel campo
@@ -496,12 +619,19 @@ function attivaModulo(foglio) {
       const input = suggerimento.closest('.campo-luogo').querySelector('input');
       input.value = suggerimento.dataset.valore;
       chiudiSuggerimenti(foglio);
+      input.dispatchEvent(new Event('change', { bubbles: true }));   // aggiorna la bozza
     }
   });
 
   // Mentre scrivi in un luogo → mostro i suggerimenti
   elencoRighe.addEventListener('input', (evento) => {
     if (evento.target.name === 'luogo') mostraSuggerimenti(evento.target);
+  });
+  // Campo appena toccato: chiudo gli altri elenchi e, se è vuoto, propongo gli ultimi luoghi
+  elencoRighe.addEventListener('focusin', (evento) => {
+    if (evento.target.name !== 'luogo') return;
+    chiudiSuggerimenti(foglio);
+    if (!evento.target.value) mostraSuggerimenti(evento.target);
   });
 
   // Il suggerimento non deve "rubare" il fuoco al campo prima del tocco
@@ -532,15 +662,17 @@ function attivaModulo(foglio) {
         'Elimina',
       );
       if (conferma) {
+        buttaBozza();
         eliminaIntervento(interventoInModifica.id);
         chiudiModulo();
+        messaggioVeloce('Intervento eliminato');
       }
     });
   }
 }
 
-/** Legge i campi, controlla che siano completi e salva */
-function salvaDalModulo(foglio) {
+/** Quello che c'è scritto nei campi del modulo, anche se incompleto */
+function leggiModulo(foglio) {
   const modulo = foglio.querySelector('#modulo-intervento');
   const campo = (nome) => modulo.elements[nome];
 
@@ -572,23 +704,36 @@ function salvaDalModulo(foglio) {
     dati.straordinarioFine = campo('straordinarioFine').value;
     dati.minutiStraordinario = minutiTra(dati.straordinarioInizio, dati.straordinarioFine) || 0;
   }
+  return dati;
+}
 
-  // ---- Controlli ----
-  const errori = [];
-  if (dati.straordinario && !dati.straordinarioInizio) errori.push("l'ora di inizio dello straordinario");
-  if (dati.straordinario && !dati.straordinarioFine) errori.push("l'ora di fine dello straordinario");
-  if (!dati.data) errori.push('la data');
-  if (!dati.oraInizio) errori.push("l'ora di inizio");
-  if (!dati.oraFine) errori.push("l'ora di fine");
-  if (!dati.tipo) errori.push('il tipo (Trasferta, Indennità o Corso)');
-  if (dati.luoghi.length === 0) errori.push('almeno un luogo');
+/** Controlla che i campi siano completi e salva */
+function salvaDalModulo(foglio) {
+  if (staChiudendo) return;   // doppio tocco su Salva: è già salvato
+  const dati = leggiModulo(foglio);
+
+  // ---- Controlli: [manca?, come si chiama, campo da segnare in rosso] ----
+  const errori = [
+    [!dati.data, 'la data', 'data'],
+    [!dati.oraInizio, "l'ora di inizio", 'oraInizio'],
+    [!dati.oraFine, "l'ora di fine", 'oraFine'],
+    [!dati.tipo, 'il tipo (Trasferta, Indennità o Corso)', 'tipo'],
+    [dati.luoghi.length === 0, 'almeno un luogo', 'luogo'],
+    [dati.straordinario && !dati.straordinarioInizio, "l'ora di inizio dello straordinario", 'straordinarioInizio'],
+    [dati.straordinario && !dati.straordinarioFine, "l'ora di fine dello straordinario", 'straordinarioFine'],
+  ].filter(([manca]) => manca);
 
   const boxErrore = foglio.querySelector('#errore-modulo');
+  foglio.querySelectorAll('.mancante').forEach((el) => el.classList.remove('mancante'));
   if (errori.length) {
-    boxErrore.textContent = `Manca ${errori.join(', ')}.`;
-    boxErrore.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    boxErrore.textContent = `Manca ${errori.map(([, nome]) => nome).join(', ')}.`;
+    // Segno in rosso i campi che mancano e ti porto al primo
+    const campi = errori.map(([, , nome]) => foglio.querySelector(`[name="${nome}"]`).closest('.campo'));
+    campi.forEach((c) => c.classList.add('mancante'));
+    campi[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
+  boxErrore.textContent = '';
   // Inizio e fine uguali: lo straordinario durerebbe 0 minuti
   if (dati.straordinario && !dati.minutiStraordinario) {
     boxErrore.textContent = 'Lo straordinario dura 0 minuti: controlla l\'ora di inizio e di fine.';
@@ -598,7 +743,7 @@ function salvaDalModulo(foglio) {
 
   // ---- Salvataggio ----
   const adesso = new Date().toISOString();
-  salvaIntervento({
+  const salvato = salvaIntervento({
     // In modifica tengo i dati extra già salvati (es. "inserita su 4me")
     ...(interventoInModifica || {}),
     id: interventoInModifica ? interventoInModifica.id : nuovoId(),
@@ -606,5 +751,8 @@ function salvaDalModulo(foglio) {
     creato: interventoInModifica ? interventoInModifica.creato : adesso,
     modificato: adesso,
   });
+  if (!salvato) return;   // memoria piena: il modulo resta aperto, non perdi niente
+  messaggioVeloce(interventoInModifica ? 'Modifiche salvate' : 'Intervento salvato');
+  buttaBozza();
   chiudiModulo();
 }

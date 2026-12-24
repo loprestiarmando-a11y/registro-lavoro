@@ -57,6 +57,31 @@ function tornaAOggi() {
   disegnaCalendario();
 }
 
+/** È passata la mezzanotte con l'app aperta: se guardavi "oggi", ti porto al nuovo oggi */
+export function cambiaGiorno(vecchioOggi) {
+  if (giornoSelezionato !== vecchioOggi || modalita) return;
+  const ora = new Date();
+  annoVisibile = ora.getFullYear();
+  meseVisibile = ora.getMonth();
+  giornoSelezionato = oggiISO();
+}
+
+/** Scorri il dito sulla griglia: a sinistra = mese dopo, a destra = mese prima */
+function attivaScorrimento(griglia) {
+  let inizio = null;
+  griglia.addEventListener('touchstart', (e) => {
+    inizio = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  griglia.addEventListener('touchend', (e) => {
+    if (!inizio) return;
+    const dx = e.changedTouches[0].clientX - inizio.x;
+    const dy = e.changedTouches[0].clientY - inizio.y;
+    inizio = null;
+    // Deve essere un gesto deciso e orizzontale, non lo scorrimento della pagina
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) cambiaMese(dx < 0 ? 1 : -1);
+  });
+}
+
 /** Crea l'HTML delle caselle dei giorni del mese */
 function htmlGriglia(imp, giornate) {
   const oggi = oggiISO();
@@ -83,7 +108,8 @@ function htmlGriglia(imp, giornate) {
     if (info.codice === 'P' && !info.reperibile) classi.push('rep-ceduta');
 
     html += `
-      <button type="button" class="${classi.join(' ')}" data-data="${iso}">
+      <button type="button" class="${classi.join(' ')}" data-data="${iso}"
+              aria-label="${etichettaGiorno(info, giorniConInterventi.has(iso))}"${iso === giornoSelezionato ? ' aria-pressed="true"' : ''}>
         <span class="cal-numero">${g}</span>
         <span class="chip-turno chip-piccolo ${info.classe}">${info.sigla}</span>
         ${giorniConInterventi.has(iso) ? '<span class="cal-pallino"></span>' : ''}
@@ -91,6 +117,12 @@ function htmlGriglia(imp, giornate) {
     `;
   }
   return html;
+}
+
+/** Il giorno a parole, per chi usa la lettura dello schermo: "mercoledì 23 dicembre, Notte, reperibile" */
+function etichettaGiorno(info, conInterventi) {
+  return [formatoLungo(info.data), info.festa || info.nome, info.reperibile && 'reperibile', conInterventi && 'con interventi']
+    .filter(Boolean).join(', ');
 }
 
 /** Il pannello per modificare la giornata (sotto i dettagli) */
@@ -236,7 +268,7 @@ function htmlDettaglio(imp, giornate) {
   const info = infoGiorno(giornoSelezionato, imp, giornate);
 
   let note = '';
-  if (info.festa) note += `<p class="nota nota-festa">🎉 Festività: ${info.festa}</p>`;
+  if (info.festa && info.codice !== 'FEST') note += `<p class="nota nota-festa">🎉 Festività: ${info.festa}</p>`;
   if (info.modifica) {
     note += `<p class="nota nota-modifica">Modificato · da tabella era ${TIPI_TURNO[info.previsto].sigla}</p>`;
   }
@@ -617,6 +649,7 @@ export function disegnaCalendario() {
     });
   });
 
+  attivaScorrimento(contenitore.querySelector('.cal-griglia'));
   attivaPannelloModifica(contenitore);
   attivaReperibilita(contenitore, infoGiorno(giornoSelezionato, imp, giornate));
 
