@@ -10,7 +10,7 @@ import {
 } from './bustapaga.js';
 import { NOMI_MESI, maiuscola, oggiISO } from './date.js';
 import { protezioneHtml } from './utili.js';
-import { leggiBusteReali, salvaBustaReale } from './storage.js';
+import { leggiBusteReali, salvaBustaReale, avvisaCambiamento } from './storage.js';
 import { leggiPdfBusta } from './lettorebusta.js';
 import { datiDaBustaLetta, proposteDaBusta } from './bustavera.js';
 import { salvaDatiFerie } from './ferie.js';
@@ -306,6 +306,7 @@ async function leggiBustePdf(file) {
     if (Object.keys(dati).length) salvaDatiBusta(dati);
     const ferie = proposte.find((p) => p.ferie);
     if (ferie) salvaDatiFerie(ferie.ferie);
+    avvisaCambiamento();   // le Impostazioni mostrano i valori nuovi (e non rimettono quelli vecchi)
   }
   // Mostro il mese dell'ultima busta letta
   [annoBusta, meseBusta] = [Number(ultima.chiave.slice(0, 4)), Number(ultima.chiave.slice(5)) - 1];
@@ -488,7 +489,8 @@ export function htmlImpostazioniBusta() {
         ${campoNumero('salarioProduttivita', 'Salario di produttività (€/mese)', b.salarioProduttivita, 'Voci "Sal.Prod" della busta.')}
         ${campoNumero('altreIndennita', 'Altre indennità fisse (€/mese)', b.altreIndennita, 'Voci uguali ogni mese, es. "Ind. &lt;6 N progr." (9 × 4 € = 36 € se fai meno di 6 notti nel turno). Il compenso cantiere notturno (13 € a notte) lo calcolo io dai turni N.')}
 
-        <p class="etichetta spazio-sopra">Mansioni superiori</p>
+        <details class="spiegazione">
+          <summary>Mansioni superiori</summary>
         <div class="riga-due">
           <label class="campo">
             <span>Livello superiore</span>
@@ -496,8 +498,10 @@ export function htmlImpostazioniBusta() {
           </label>
           ${campoNumero('salProfSuperiore', 'Sal. prof. superiore (€)', b.salProfSuperiore)}
         </div>
+        </details>
 
-        <p class="etichetta spazio-sopra">Trattenute</p>
+        <details class="spiegazione">
+          <summary>Trattenute e addizionali</summary>
         <div class="riga-due">
           ${campoNumero('euroferPercento', 'Eurofer (%)', b.euroferPercento, '', '0.1')}
           ${campoNumero('euroferAggPercento', 'Eurofer aggiuntivo (%)', b.euroferAggPercento, '', '0.1')}
@@ -506,11 +510,13 @@ export function htmlImpostazioniBusta() {
           ${campoNumero('sindacato', 'Sindacato (€/mese)', b.sindacato)}
           ${campoNumero('altreTrattenute', 'Altre trattenute (€/mese)', b.altreTrattenute)}
         </div>
+        <small class="testo-aiuto">Sindacato: scrivi la quota di un mese normale. A luglio e dicembre l'app la conta doppia (14ª e 13ª).</small>
         <div class="riga-due">
           ${campoNumero('addRegionale', 'Rata add. regionale (€)', b.addRegionale)}
           ${campoNumero('addComunale', 'Rata add. comunale (€)', b.addComunale)}
         </div>
         ${campoNumero('accontoComunale', 'Rata acconto add. comunale (€)', b.accontoComunale, 'Le rate regionale e comunale si pagano da gennaio a novembre, l\'acconto da marzo a novembre.')}
+        </details>
 
         <details class="spiegazione">
           <summary>Avanzate</summary>

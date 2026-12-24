@@ -13,6 +13,18 @@ import { utenteCorrente } from './accesso.js';
 
 export const NOVITA = [
   {
+    versione: '2.19',
+    elenco: [
+      '📝 Non perdi più quello che scrivi: se chiudi un intervento a metà, o il telefono chiude l’app, riaprendolo lo ritrovi com’era.',
+      '🚉 Luogo: tocca il campo vuoto e trovi gli ultimi luoghi usati; scrivi le prime lettere e trovi le stazioni del compartimento.',
+      '🌙 Se lasci l’app aperta, dopo mezzanotte passa da sola al turno del giorno nuovo.',
+      '👉 Calendario: scorri il dito sulla griglia per cambiare mese. Il tasto Indietro del telefono torna a Oggi.',
+      '🔍 Storico: la ricerca trova anche le parole scritte nel motivo.',
+      '☀️ Tema chiaro più leggibile, e app più veloce quando salvi.',
+      '💶 Busta: a luglio e dicembre il sindacato si conta doppio, come nella busta vera. In Impostazioni controlla che ci sia la quota di un mese normale.',
+    ],
+  },
+  {
     versione: '2.18',
     elenco: [
       '🏠 Oggi più ordinata: il turno di domani è dentro il riquadro di oggi, e ore a recupero, recuperi 7814, festività soppresse, ferie e riposi 7811 sono in un solo riquadro "I tuoi saldi". Per sapere come si usano tocca la (i).',

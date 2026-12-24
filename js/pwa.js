@@ -36,7 +36,17 @@ export function avviaServiceWorker() {
 
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js')
-      .then(() => avvisaCambiamento())    // aggiorno "Versione" nelle Impostazioni
+      .then((registrazione) => {
+        avvisaCambiamento();    // aggiorno "Versione" nelle Impostazioni
+        // L'app resta aperta in sottofondo per giorni: quando ci torni cerco se
+        // c'è una versione nuova (al massimo ogni 15 minuti), senza doverla chiudere
+        let ultimaRicerca = Date.now();
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState !== 'visible' || Date.now() - ultimaRicerca < 15 * 60000) return;
+          ultimaRicerca = Date.now();
+          registrazione.update().catch(() => {});   // senza campo: riprovo la prossima volta
+        });
+      })
       .catch((errore) => console.warn('Service worker non registrato:', errore));
   });
 }

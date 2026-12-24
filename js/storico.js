@@ -1,7 +1,7 @@
 /* =========================================================
    STORICO.JS – elenco di tutti gli interventi
    - dal più recente al più vecchio, raggruppati per mese
-   - ricerca per luogo (anche nelle tappe intermedie)
+   - ricerca per luogo (anche nelle tappe intermedie) o motivo
    - filtri per mese e per tipo
    ========================================================= */
 
@@ -14,6 +14,7 @@ import { funzione4meAttiva, daInserire4me } from './quattrome.js';
 // ---- Stato dei filtri ----
 let testoCercato = '';
 let meseScelto = 'tutti';     // "tutti" oppure "AAAA-MM"
+let quantiMostrati = 50;       // ne mostro un po' alla volta: con centinaia di interventi resta veloce
 let tipoScelto = 'tutti';     // tutti / trasferta / indennita / formazione / reperibilita / da4me
 
 /** "2026-12" → "Dicembre 2026" */
@@ -41,8 +42,8 @@ function passaFiltri(i, cercato) {
   if (tipoScelto === 'reperibilita' && !i.reperibilita) return false;
   if (tipoScelto === 'da4me' && !daInserire4me(i)) return false;
   if (['trasferta', 'indennita', 'formazione'].includes(tipoScelto) && i.tipo !== tipoScelto) return false;
-  // Ricerca: basta che UNA delle tappe contenga il testo
-  if (cercato && !i.luoghi.some((l) => normalizza(l).includes(cercato))) return false;
+  // Ricerca: basta che una delle tappe, o la motivazione, contenga il testo
+  if (cercato && ![...i.luoghi, i.motivazione].some((t) => normalizza(t).includes(cercato))) return false;
   return true;
 }
 
@@ -80,7 +81,7 @@ function disegnaRisultati() {
   // Raggruppo per mese con un titolo per ogni gruppo
   let html = `<p class="conteggio-risultati">${trovati.length} ${trovati.length === 1 ? 'intervento' : 'interventi'}</p>`;
   let meseCorrente = '';
-  for (const i of trovati) {
+  for (const i of trovati.slice(0, quantiMostrati)) {
     const mese = i.data.slice(0, 7);
     if (mese !== meseCorrente) {
       meseCorrente = mese;
@@ -90,8 +91,21 @@ function disegnaRisultati() {
     html += htmlCardIntervento(i, true, cercato);
   }
 
+  const altri = trovati.length - quantiMostrati;
+  if (altri > 0) html += `<button type="button" class="pulsante-secondario largo" id="mostra-altri">Mostra altri (${altri})</button>`;
+
   contenitore.innerHTML = html;
   attivaCardInterventi(contenitore);
+  contenitore.querySelector('#mostra-altri')?.addEventListener('click', () => {
+    quantiMostrati += 50;
+    disegnaRisultati();
+  });
+}
+
+/** Ricerca o filtro cambiato: riparto dai primi risultati */
+function nuovaRicerca() {
+  quantiMostrati = 50;
+  disegnaRisultati();
 }
 
 /** Ridisegna lo Storico (chiamata da app.js quando i dati cambiano) */
@@ -123,12 +137,12 @@ function aggiornaFiltro4me() {
 
 document.getElementById('ricerca-luogo').addEventListener('input', (evento) => {
   testoCercato = evento.target.value;
-  disegnaRisultati();
+  nuovaRicerca();
 });
 
 document.getElementById('filtro-mese').addEventListener('change', (evento) => {
   meseScelto = evento.target.value;
-  disegnaRisultati();
+  nuovaRicerca();
 });
 
 document.getElementById('filtro-tipo').addEventListener('click', (evento) => {
@@ -138,5 +152,5 @@ document.getElementById('filtro-tipo').addEventListener('click', (evento) => {
   document.querySelectorAll('#filtro-tipo .chip-filtro').forEach((c) => {
     c.classList.toggle('attivo', c === chip);
   });
-  disegnaRisultati();
+  nuovaRicerca();
 });

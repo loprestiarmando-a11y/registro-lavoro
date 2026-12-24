@@ -25,13 +25,22 @@ function mostraDialogo({ titolo, messaggio, testoOk, testoAnnulla, pericolo }) {
       </div>
     `;
     contenitore.classList.add('aperto');
+    contenitore.querySelector('[data-risposta="si"]').focus({ preventScroll: true });
 
     // Chiudo la finestra e restituisco la risposta (true = sì)
     function rispondi(risposta) {
       contenitore.classList.remove('aperto');
       contenitore.innerHTML = '';
+      document.removeEventListener('keydown', conEsc, true);
       risolvi(risposta);
     }
+    // Tasto Esc (sul computer) = annulla
+    function conEsc(e) {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      rispondi(false);
+    }
+    document.addEventListener('keydown', conEsc, true);
 
     contenitore.querySelector('[data-risposta="si"]').addEventListener('click', () => rispondi(true));
     const no = contenitore.querySelector('[data-risposta="no"]');
@@ -47,6 +56,16 @@ function mostraDialogo({ titolo, messaggio, testoOk, testoAnnulla, pericolo }) {
  */
 export function chiediConferma(titolo, messaggio = '', testoOk = 'Conferma', pericolo = true) {
   return mostraDialogo({ titolo, messaggio, testoOk, testoAnnulla: 'Annulla', pericolo });
+}
+
+/** Conferma veloce in basso ("Intervento salvato"): sparisce da sola */
+let timerMessaggio;
+export function messaggioVeloce(testo) {
+  const box = document.getElementById('messaggio-veloce');
+  box.textContent = testo;
+  box.classList.add('visibile');
+  clearTimeout(timerMessaggio);
+  timerMessaggio = setTimeout(() => box.classList.remove('visibile'), 2500);
 }
 
 /** Mostra un avviso con un solo pulsante "OK" */

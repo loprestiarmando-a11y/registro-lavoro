@@ -223,7 +223,7 @@ export function infoGiorno(iso, imp, giornate = {}, cambiRep = null) {
 
 /** Testo dell'orario da mostrare, es. "07:00 – 14:36" o "Giornata di riposo" */
 export function testoOrario(info) {
-  if (info.codice === 'FEST') return info.festa ? `Festività · ${info.festa}` : 'Festività';
+  if (info.codice === 'FEST') return info.festa || 'Giornata festiva';
   if (info.riposo) return 'Giornata di riposo';
   if (info.codice === 'FERIE') return 'Giornata di ferie';
   if (info.codice === 'MALATTIA') return 'Giornata di malattia';

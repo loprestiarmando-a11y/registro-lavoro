@@ -6,8 +6,8 @@
      solo se le quantità (giorni, ore, chiamate…) coincidono
    ========================================================= */
 
-import { leggiBusteReali } from './storage.js';
-import { calcolaBusta, leggiDatiBusta, IMPORTO_APA } from './bustapaga.js';
+import { leggiBusteReali, improntaDati } from './storage.js';
+import { calcolaBusta, leggiDatiBusta, IMPORTO_APA, mensilitaSindacato } from './bustapaga.js';
 import { leggiDatiFerie } from './ferie.js';
 
 // Codice in busta → voce dell'app.
@@ -129,8 +129,7 @@ function busteConVoci() {
 let memoria = { chiave: null, valore: {} };
 export function correzioniVoci() {
   // Ricalcolo solo se sono cambiati i dati salvati (la scheda Busta la chiede per ogni mese)
-  const chiave = ['busteReali', 'impostazioni', 'giornate', 'interventi', 'cambiReperibilita']
-    .map((k) => localStorage.getItem(`registroLavoro.${k}`)).join('|');
+  const chiave = improntaDati();
   if (memoria.chiave !== chiave) memoria = { chiave, valore: calcolaCorrezioni() };
   return memoria.valore;
 }
@@ -186,7 +185,9 @@ export function proposteDaBusta(dati, chiave) {
     const n = Math.round(apa / IMPORTO_APA[livello]);
     if (n !== Number(b.numeroApa)) proposte.push({ testo: `Numero APA: ${b.numeroApa || 0} → ${n}`, dati: { numeroApa: n } });
   }
-  const sind = dati.voci.Sindacato?.importo;
+  // Nelle buste di luglio e dicembre la quota è doppia (14ª e 13ª): la riporto a un mese
+  const quota = dati.voci.Sindacato?.importo;
+  const sind = quota && arrotonda(quota / mensilitaSindacato(Number(chiave.slice(5)) - 1));
   if (sind && sind !== Number(b.sindacato)) {
     proposte.push({ testo: `Sindacato: ${b.sindacato || 0} → ${sind} €/mese`, dati: { sindacato: sind } });
   }

@@ -96,7 +96,7 @@ export function disegnaHome() {
 
   // ---- Note sotto l'orario di oggi ----
   let note = '';
-  if (oggi.festa) note += `<p class="nota nota-festa">🎉 Oggi è festa: ${oggi.festa}</p>`;
+  if (oggi.festa && oggi.codice !== 'FEST') note += `<p class="nota nota-festa">🎉 Oggi è festa: ${oggi.festa}</p>`;
   if (oggi.cambioRep) {
     const collega = oggi.cambioRep.collega ? ` (${protezioneHtml(oggi.cambioRep.collega)})` : '';
     note += oggi.cambioRep.stato === 'presa'

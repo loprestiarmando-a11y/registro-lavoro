@@ -21,7 +21,7 @@
    ========================================================= */
 
 import {
-  leggiImpostazioni, salvaImpostazioni, leggiGiornate, leggiInterventi,
+  leggiImpostazioni, salvaImpostazioni, leggiGiornate, leggiInterventi, leggiCambiReperibilita, improntaDati,
 } from './storage.js';
 import { infoGiorno } from './turni.js';
 import { aggiungiGiorni, giornoSettimana } from './date.js';
@@ -303,9 +303,18 @@ function percentualeBonusCuneo(r) {
 // LA PREVISIONE
 // =========================================================
 
+/** Quante mensilità di sindacato ci sono nella busta di quel mese (0 = gennaio) */
+export const mensilitaSindacato = (mese) => (mese === 6 || mese === 11 ? 2 : 1);
+
 /** Le voci "detassabili" (notturno, festivi, turni) di un mese, senza calcolare il resto */
+// Già calcolati: servono per ogni mese dell'anno, li rifaccio solo se cambiano i dati salvati
+let memoriaDetassabili = { impronta: null, mesi: {} };
 function detassabiliDelMese(anno, mese) {
-  return calcolaBusta(anno, mese, { soloDetassabili: true });
+  const impronta = improntaDati();
+  if (memoriaDetassabili.impronta !== impronta) memoriaDetassabili = { impronta, mesi: {} };
+  const chiave = `${anno}-${mese}`;
+  memoriaDetassabili.mesi[chiave] ??= calcolaBusta(anno, mese, { soloDetassabili: true });
+  return memoriaDetassabili.mesi[chiave];
 }
 
 /**
@@ -317,6 +326,7 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   const imp = leggiImpostazioni();
   const b = leggiDatiBusta();
   const giornate = leggiGiornate();
+  const cambiRep = leggiCambiReperibilita();
   const periodo = periodoBusta(anno, mese);
   const primoDelMese = `${anno}-${dueCifre(mese + 1)}-01`;
   const avvisi = [];
@@ -364,7 +374,7 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
     avvisi.push('Scegli la squadra nelle Impostazioni: senza turni non calcolo presenze, notti, sabati/domeniche e reperibilità.');
   } else {
     for (let iso = periodo.da; iso <= periodo.a; iso = aggiungiGiorni(iso, 1)) {
-      const info = infoGiorno(iso, imp, giornate);
+      const info = infoGiorno(iso, imp, giornate, cambiRep);
       const lavora = Boolean(MINUTI_TURNO[info.codice]);
       if (lavora) {
         presenze++;
@@ -587,7 +597,8 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
     trattieni('Addizionale comunale (rata)', Number(b.addComunale));
   }
   if (mese >= 2 && mese <= 10) trattieni('Acconto addizionale comunale', Number(b.accontoComunale));
-  trattieni('Sindacato', Number(b.sindacato));
+  // A luglio e dicembre si paga anche sulla 14ª e sulla 13ª: il doppio
+  trattieni('Sindacato', Number(b.sindacato) * mensilitaSindacato(mese));
   trattieni('Altre trattenute fisse', Number(b.altreTrattenute));
 
   const totaleCompetenze = arrotonda(pagatoImponibile + esenti + bonusCuneo);

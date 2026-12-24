@@ -63,7 +63,7 @@
       <div class="filtri-storico">
         <label class="barra-ricerca">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-          <input type="search" id="ricerca-luogo" placeholder="Cerca un luogo…" autocomplete="off">
+          <input type="search" id="ricerca-luogo" placeholder="Cerca luogo o motivo…" autocomplete="off">
         </label>
         <div class="riga-filtri">
           <select id="filtro-mese" aria-label="Filtra per mese"></select>
@@ -130,6 +130,9 @@
 
   <!-- ===== FINESTRA DI CONFERMA / AVVISO (js/dialogo.js) ===== -->
   <div id="dialogo" class="contenitore-dialogo"></div>
+
+  <!-- Conferma veloce in basso, es. "Intervento salvato" (js/dialogo.js) -->
+  <p id="messaggio-veloce" class="messaggio-veloce" role="status"></p>
 
   <!-- type="module" permette di dividere il JavaScript in più file -->
   <script type="module" src="js/app.js"></script>
