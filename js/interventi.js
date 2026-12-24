@@ -15,6 +15,7 @@ import { oggiISO, formatoLungo, maiuscola } from './date.js';
 import { protezioneHtml, nuovoId, normalizza } from './utili.js';
 import { chiediConferma } from './dialogo.js';
 import { serve4me, htmlRiga4me, cambiaStato4me } from './quattrome.js';
+import { STAZIONI } from './stazioni.js';
 
 // Nomi da mostrare per i due tipi
 export const NOMI_TIPO = {
@@ -59,15 +60,42 @@ const MAX_SUGGERIMENTI = 6;
  * I luoghi che contengono il testo scritto.
  * Prima quelli che INIZIANO con il testo, poi gli altri.
  */
-function trovaSuggerimenti(testo) {
-  const cercato = testo.trim().toLowerCase();
-  if (!cercato) return [];
-  const trovati = luoghiPerSuggerimenti.filter((l) => {
-    const minuscolo = l.toLowerCase();
-    return minuscolo.includes(cercato) && minuscolo !== cercato;
+/** "Milano C.le" → ['milano', 'c.le']: parole minuscole, senza accenti */
+const parole = (nome) => normalizza(nome).replace(/[-/'’]/g, ' ').split(/\s+/).filter(Boolean);
+
+/**
+ * Un luogo che hai già scritto è la stessa stazione, anche se abbreviato?
+ * Stesso numero di parole, e ogni tua parola è l'inizio di quella della stazione
+ * ("Mi" → "Milano") oppure un'abbreviazione con il punto ("C.le" → "Centrale").
+ * Es. "Milano C.le" = "Milano Centrale", "S. Donato Milanese" = "San Donato Milanese".
+ */
+function stessoLuogo(usato, stazione) {
+  const a = parole(usato);
+  const b = parole(stazione).map((w) => w.replace(/\./g, ''));
+  return a.length === b.length && a.every((t, i) => {
+    const [inizio, ...resto] = t.split('.');
+    const fine = resto.join('');
+    return b[i].startsWith(inizio) && b[i].endsWith(fine);
   });
-  trovati.sort((a, b) =>
-    Number(!a.toLowerCase().startsWith(cercato)) - Number(!b.toLowerCase().startsWith(cercato)));
+}
+
+function trovaSuggerimenti(testo) {
+  const cercato = normalizza(testo);
+  if (!cercato) return [];
+  // Prima i luoghi che hai già usato, poi le stazioni della mappa (senza doppioni)
+  // Una stazione che hai già scritto (anche abbreviata) non la ripropongo: resta il tuo nome
+  const tutti = [
+    ...luoghiPerSuggerimenti.map((nome) => ({ nome, stazione: false })),
+    ...STAZIONI.filter((st) => !luoghiPerSuggerimenti.some((u) => stessoLuogo(u, st)))
+      .map((nome) => ({ nome, stazione: true })),
+  ];
+  const trovati = tutti.filter(({ nome }) => {
+    const n = normalizza(nome);
+    return n.includes(cercato) && n !== cercato;
+  });
+  // A parità di gruppo, prima quelli che INIZIANO con il testo (l'ordinamento tiene l'ordine dei gruppi)
+  trovati.sort((a, b) => Number(a.stazione) - Number(b.stazione)
+    || Number(!normalizza(a.nome).startsWith(cercato)) - Number(!normalizza(b.nome).startsWith(cercato)));
   return trovati.slice(0, MAX_SUGGERIMENTI);
 }
 
@@ -80,8 +108,9 @@ function mostraSuggerimenti(input) {
     box.innerHTML = '';
     return;
   }
-  box.innerHTML = trovati.map((l) => `
-    <button type="button" class="suggerimento" data-valore="${protezioneHtml(l)}">📍 ${protezioneHtml(l)}</button>
+  // Stessa icona per tutti: prima i luoghi già usati, poi le stazioni della mappa
+  box.innerHTML = trovati.map(({ nome }) => `
+    <button type="button" class="suggerimento" data-valore="${protezioneHtml(nome)}">🚉 ${protezioneHtml(nome)}</button>
   `).join('');
   box.hidden = false;
 }
