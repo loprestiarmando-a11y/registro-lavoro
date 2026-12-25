@@ -9,8 +9,10 @@
    Regole usate:
    - la busta del mese M paga le voci variabili di tutto il mese
      prima (es. busta di dicembre = 1/11 → 30/11)
-   - lo straordinario invece è di due mesi prima
-     (es. busta di dicembre = straordinario dal 1/10 al 31/10)
+   - anche la maggiorazione dello straordinario è del mese prima;
+     le ore NON recuperate vengono pagate un mese dopo
+     (es. busta di dicembre = ore fatte a ottobre e non recuperate
+     entro il 30 novembre)
    - lo stipendio fisso (minimo + APA + salario professionale)
      è quello del mese M
    - 13ª a dicembre, 14ª a luglio
@@ -25,8 +27,8 @@ import {
 } from './storage.js';
 import { infoGiorno } from './turni.js';
 import { aggiungiGiorni, giornoSettimana } from './date.js';
-import { nomeFestivita } from './festivita.js';
-import { oreScaduteTra } from './saldoore.js';
+import { nomeFestivita, ePasqua } from './festivita.js';
+import { oreNonRecuperate } from './saldoore.js';
 import { straordinariDaCambi } from './cambiriposo.js';
 import { correzioniVoci } from './bustavera.js';
 import { leggiBusteReali } from './storage.js';
@@ -72,6 +74,7 @@ const MAGGIORAZIONI = {
 const CCNL = {
   notturnoOra: 2.50,            // art. 75: per ogni ora tra le 22 e le 6
   domenicale: 23.50,            // art. 76: servizio di domenica (> 2 ore)
+  domenicaPasqua: 65.00,        // art. 76 p.2: al posto dei 23,50 €
   festivoPercento: 0.35,        // art. 76 p.4: festivi infrasettimanali, per ora
   reperLavorativa: 14.00,       // art. 79 p.5.1
   reperRiposo: 32.00,
@@ -91,14 +94,23 @@ const AZIENDALI = {
   cantiereNotturno: 13.00, // voce 0423 Comp. cant. nott.: per ogni turno N
 };
 
+// Trasferta: parte non tassata al giorno (art. 51 TUIR), secondo quanti rimborsi
+// ci sono quel giorno tra vitto e alloggio: nessuno, uno, tutti e due
+const TRASFERTA_ESENTE = [46.48, 30.99, 15.49];
+
 // Fisco 2026
 const ALIQUOTA_INPS = 0.0919;              // Fondo speciale FS
+const ALIQUOTA_SOSTEGNO = 0.02 / 30;       // voce 6IDE Contr.F.Sost.ord.dip.
+const TETTO_INPS_ANNUO = 56224;            // oltre: contributo aggiuntivo dell'1%
+const TETTO_INPS_MESE = 4685;
+const PREMIO_SENZA_INPS = 800;             // premio di risultato: fin qui niente contributi INPS
+const PREMIO_ALIQUOTA = 0.01;              // imposta sul premio (2026 e 2027)
 const SCAGLIONI_IRPEF = [                  // annui
   { fino: 28000, aliquota: 0.23 },
   { fino: 50000, aliquota: 0.33 },
   { fino: Infinity, aliquota: 0.43 },
 ];
-const DETASSAZIONE_ALIQUOTA = 0.15;        // indennità notturno/festivo/turni
+const DETASSAZIONE_ALIQUOTA = 0.15;        // notturno, domeniche, reperibilità, straordinario notturno/festivo
 const DETASSAZIONE_MASSIMO = 1500;         // all'anno
 const DETASSAZIONE_REDDITO_MAX = 40000;
 
@@ -119,15 +131,18 @@ export const BUSTA_PREDEFINITA = {
   superminimo: 0,
   salarioProduttivita: 0,    // Sal.Prod 30.1 (+ MS)
   altreIndennita: 0,         // altre voci fisse imponibili del mese
+  indennitaTurno: 0,         // € per ogni giorno in turno M/P/N (voce 099A Ind. <6 N)
   livelloSuperiore: '',      // per le mansioni superiori
   salProfSuperiore: 0,
   euroferPercento: 1,
   euroferAggPercento: 0,
   sindacato: 0,
+  fondoSolidarieta: 0,       // voce 0430, doppia a luglio e dicembre come il sindacato
   altreTrattenute: 0,
   addRegionale: 0,           // rata mensile (gen–nov)
   addComunale: 0,            // rata mensile (gen–nov)
   accontoComunale: 0,        // rata mensile (mar–nov)
+  premi: {},                 // premio di risultato lordo per anno: { 2027: 1000 }; 0 = non ci sarà
   redditoAnnuo: 0,           // 0 = lo stima l'app
   detassazione: true,
   orarioSpezzato: 1.10,      // € per giorno di presenza (voce 0576)
@@ -247,9 +262,9 @@ function meseIntero(anno, mese) {
   return { da: `${a}-${dueCifre(m)}-01`, a: `${a}-${dueCifre(m)}-${new Date(a, m, 0).getDate()}` };
 }
 
-/** Il periodo delle voci variabili: tutto il mese prima; lo straordinario è di due mesi prima */
+/** Il periodo delle voci variabili: tutto il mese prima; le ore non recuperate sono di due mesi prima */
 export function periodoBusta(anno, mese) {
-  return { ...meseIntero(anno, mese - 1), straordinario: meseIntero(anno, mese - 2) };
+  return { ...meseIntero(anno, mese - 1), nonRecuperato: meseIntero(anno, mese - 2) };
 }
 
 /** Ore intere con la regola CCNL: la frazione oltre 30 minuti vale 1 ora */
@@ -274,15 +289,17 @@ function impostaLorda(imponibileMese) {
   return imposta;
 }
 
-/** Detrazione annua per lavoro dipendente (art. 13 TUIR) */
+/** Detrazione annua per lavoro dipendente (art. 13 TUIR), senza i 65 € in più */
 function detrazioneLavoroAnnua(r) {
-  let d = 0;
-  if (r <= 15000) d = 1955;
-  else if (r <= 28000) d = 1910 + 1190 * (28000 - r) / 13000;
-  else if (r <= 50000) d = 1910 * (50000 - r) / 22000;
-  if (r > 25000 && r <= 35000) d += 65;
-  return d;
+  const quota = (n, d) => Math.floor((n / d) * 1e4) / 1e4;   // per legge si tengono 4 decimali
+  if (r <= 15000) return 1955;
+  if (r <= 28000) return 1910 + 1190 * quota(28000 - r, 13000);
+  if (r <= 50000) return 1910 * quota(50000 - r, 22000);
+  return 0;
 }
+
+/** I 65 € l'anno in più tra 25.000 e 35.000 €: in busta sono divisi in 12 mesi */
+const detrazione65 = (r) => (r > 25000 && r <= 35000 ? 65 : 0);
 
 /** Taglio del cuneo fiscale (dal 2025): ulteriore detrazione annua */
 function ulterioreDetrazioneAnnua(r) {
@@ -306,7 +323,57 @@ function percentualeBonusCuneo(r) {
 /** Quante mensilità di sindacato ci sono nella busta di quel mese (0 = gennaio) */
 export const mensilitaSindacato = (mese) => (mese === 6 || mese === 11 ? 2 : 1);
 
-/** Le voci "detassabili" (notturno, festivi, turni) di un mese, senza calcolare il resto */
+/** I totali di fine pagina della busta vera di quel mese (se l'hai letta dal PDF) */
+const testaVera = (anno, mese) => leggiBusteReali()[`${anno}-${dueCifre(mese + 1)}`]?.testa;
+
+/** L'ultima busta vera dell'anno, prima di quel mese, con i totali dall'inizio dell'anno */
+function ultimaVera(anno, mese) {
+  for (let m = mese - 1; m >= 0; m--) {
+    const t = testaVera(anno, m);
+    if (t?.imponibileAnnuo) return { mese: m, ...t };
+  }
+  return null;
+}
+
+/** Reddito dell'anno prima, dalle buste vere (undefined se non c'è) */
+function redditoAnnoPrima(anno) {
+  for (let m = 11; m >= 0; m--) {
+    const r = testaVera(anno, m)?.imponibileAnnoPrima;
+    if (r) return r;
+  }
+  return testaVera(anno - 1, 11)?.imponibileAnnuo;
+}
+
+/** Totali da gennaio a novembre per il conguaglio di dicembre: buste vere dove ci sono, previsioni per il resto */
+function totaliPrimaDiDicembre(anno, opzioni) {
+  const vera = ultimaVera(anno, 11);
+  const t = {
+    imponibile: vera?.imponibileAnnuo || 0,
+    lorda: vera?.lordaAnnua || 0,
+    detrazioni: vera?.detrazioniAnnue || 0,
+    inps: 0,
+    inpsAgg: 0,
+  };
+  for (let m = 0; m < 11; m++) {
+    const letta = testaVera(anno, m);
+    const coperta = vera && m <= vera.mese;
+    if (coperta && letta?.imponibileInps) {
+      t.inps += letta.imponibileInps;
+      t.inpsAgg += letta.inpsAgg || 0;
+      continue;
+    }
+    const { fisco } = calcolaBusta(anno, m, opzioni);
+    t.inps += fisco.imponibileInps;
+    t.inpsAgg += fisco.inpsAgg;
+    if (coperta) continue;   // già dentro i totali della busta vera
+    t.imponibile += fisco.imponibile;
+    t.lorda += fisco.lorda;
+    t.detrazioni += fisco.detrazioni;
+  }
+  return t;
+}
+
+/** Le voci "detassabili" (notturno, festivi, reperibilità) di un mese, senza calcolare il resto */
 // Già calcolati: servono per ogni mese dell'anno, li rifaccio solo se cambiano i dati salvati
 let memoriaDetassabili = { impronta: null, mesi: {} };
 function detassabiliDelMese(anno, mese) {
@@ -359,11 +426,15 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   aggiungi('Altre indennità fisse', Number(b.altreIndennita));
   if (mese === 11) aggiungi('Tredicesima', fisso);
   if (mese === 6) aggiungi('Quattordicesima', fisso);
+  // Premio di risultato a giugno, solo se hai detto che ci sarà
+  const premio = mese === 5 ? Number(b.premi[anno]) || 0 : 0;
 
   // ---- Dal calendario turni ----
   let presenze = 0;
   let sabati = 0;
   let domeniche = 0;
+  let giorniTurno = 0;
+  const domenicheLavorate = new Set();
   let minutiNotte = 0;
   let notti = 0;
   let euroFestivi = 0;
@@ -378,9 +449,10 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
       const lavora = Boolean(MINUTI_TURNO[info.codice]);
       if (lavora) {
         presenze++;
+        if (info.codice !== 'G') giorniTurno++;
         const gs = giornoSettimana(iso);
         if (gs === 5) sabati++;
-        if (gs === 6) domeniche++;
+        if (gs === 6) { domeniche++; domenicheLavorate.add(iso); }
         if (info.codice === 'N') { minutiNotte += MINUTI_NOTTE_TURNO_N; notti++; }
         // Festa infrasettimanale lavorata (cambio turno su un festivo)
         if (nomeFestivita(iso) && gs !== 6) {
@@ -390,7 +462,7 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
       }
       if (info.reperibile) {
         const md = iso.slice(5);
-        if (md === '01-01' || md === '08-15' || md === '12-25' || info.festa === 'Pasqua') reper.speciale++;
+        if (md === '01-01' || md === '08-15' || md === '12-25' || ePasqua(iso)) reper.speciale++;
         else if (info.riposo) reper.riposo++;
         else reper.lavorativa++;
       }
@@ -404,18 +476,21 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
     recupero: { ferialeDiurno: 0, ferialeNotturno: 0, festivoDiurno: 0, festivoNotturno: 0 },
     euroPagato: 0,
     euroRecupero: 0,
+    euroDetassabile: 0,
   };
   const durataTrasfertaPerGiorno = {};
+  const rimborsiPerGiorno = {};
   const durataLineaPerGiorno = {};
   const giorniMansioni = new Set();
   let chiamateRep = 0;
   let chiamateDisp = 0;
-  const spese = { vitto: 0, alloggio: 0, km: 0, altro: 0 };
+  const spese = { vitto: 0, alloggio: 0, km: 0, kmRep: 0, altro: 0 };
 
   for (const i of interventi) {
     spese.vitto += Number(i.spesaVitto) || 0;
     spese.alloggio += Number(i.spesaAlloggio) || 0;
-    spese.km += Number(i.km) || 0;
+    // I km per una chiamata sono tassati (voce 0032), quelli di trasferta no (0027, 0028)
+    spese[i.reperibilita || i.disponibilita ? 'kmRep' : 'km'] += Number(i.km) || 0;
     spese.altro += Number(i.spesaAltro) || 0;
     if (i.reperibilita) chiamateRep++;
     if (i.disponibilita) chiamateDisp++;
@@ -424,33 +499,47 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
     const durata = minutiTra(i.oraInizio, i.oraFine);
     if (i.tipo === 'trasferta') {
       durataTrasfertaPerGiorno[i.data] = Math.max(durataTrasfertaPerGiorno[i.data] || 0, durata);
+      const rimborsi = rimborsiPerGiorno[i.data] || (rimborsiPerGiorno[i.data] = {});
+      if (Number(i.spesaVitto)) rimborsi.vitto = true;
+      if (Number(i.spesaAlloggio)) rimborsi.alloggio = true;
     } else if (i.tipo === 'indennita') {
       durataLineaPerGiorno[i.data] = Math.max(durataLineaPerGiorno[i.data] || 0, durata);
     }
   }
 
-  // Straordinario: si paga due mesi dopo (busta di dicembre = ottobre)
-  const ps = periodo.straordinario;
-  for (const i of leggiInterventi()) {
-    if (i.data < ps.da || i.data > ps.a) continue;
+  // Mansioni superiori: differenza giornaliera (minimo + salario professionale) / 26
+  let mansioniAlGiorno = 0;
+  if (b.livelloSuperiore) {
+    const diffMinimo = minimoPer(b.livelloSuperiore, primoDelMese) - minimo;
+    const diffSalProf = (Number(b.salProfSuperiore) || 0) - (Number(b.salarioProfessionale) || 0);
+    mansioniAlGiorno = Math.max(0, (diffMinimo + Math.max(0, diffSalProf)) / DIVISORE_GIORNALIERO);
+  }
+
+  // Straordinario: la maggiorazione si paga il mese dopo
+  for (const i of interventi) {
     if (i.straordinario && i.straordinarioInizio && i.straordinarioFine) {
       minutiNotte += contaStraordinario(i);
+      // Domenica: l'indennità spetta anche per più di 2 ore di straordinario
+      if (giornoSettimana(i.data) === 6 && minutiTra(i.straordinarioInizio, i.straordinarioFine) > 120) domenicheLavorate.add(i.data);
     }
   }
 
   // Giornate intere di straordinario: cambio turno su un RGLS.
   // Le ore notturne del turno N sono già contate con i turni, quindi non le riaggiungo.
   for (const s of straordinariDaCambi()) {
-    if (s.giorno >= ps.da && s.giorno <= ps.a) contaStraordinario(s);
+    if (s.giorno >= periodo.da && s.giorno <= periodo.a) contaStraordinario(s);
   }
 
   /** Aggiunge uno straordinario ai totali; restituisce i minuti notturni */
   function contaStraordinario(i) {
     const { fasce, notturni } = fasceStraordinario(i.data, i.straordinarioInizio, i.straordinarioFine);
     const orario = pagaOraria(b, i.data);
+    // Con le mansioni superiori la paga oraria dello straordinario è più alta;
+    // le ore che vanno nel monte ore invece valgono sempre la paga normale
+    const orarioFatto = orario + (i.mansioniSuperiori ? (mansioniAlGiorno * DIVISORE_GIORNALIERO) / DIVISORE_ORARIO : 0);
     // Tutte le ore vanno nel monte ore: in questa busta si paga solo la parte
     // di maggiorazione oltre il 18% (art. 79 p.5.3). Se poi non le recuperi
-    // entro 2 mesi, le ore vengono pagate (vedi sotto).
+    // le ore vengono pagate nella busta dopo (vedi sotto).
     const dove = 'recupero';
     for (const [fascia, minuti] of Object.entries(fasce)) {
       str[dove][fascia] += minuti;
@@ -458,7 +547,8 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
       if (dove === 'pagato') str.euroPagato += ore * orario * (1 + MAGGIORAZIONI[fascia]);
       // A recupero: le ore tornano come riposo, ma si paga la differenza
       // tra la maggiorazione della fascia e quella feriale diurna (art. 79 p.5.3)
-      else str.euroRecupero += ore * orario * (MAGGIORAZIONI[fascia] - MAGGIORAZIONI.ferialeDiurno);
+      else str.euroRecupero += ore * (orarioFatto * (1 + MAGGIORAZIONI[fascia]) - orario * (1 + MAGGIORAZIONI.ferialeDiurno));
+      if (fascia !== 'ferialeDiurno') str.euroDetassabile += ore * orarioFatto * MAGGIORAZIONI[fascia];
     }
     return notturni;
   }
@@ -469,49 +559,57 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   aggiungi('Straordinario (maggiorazione oltre il 18%)', str.euroRecupero, 'imponibile', testoFasce(str.recupero),
     false, arrotonda(Object.values(str.recupero).reduce((t, m) => t + m, 0) / 60));
 
-  // Ore del monte ore non usate entro 2 mesi: pagate nel periodo in cui scadono
+  // Ore di due mesi prima non recuperate entro la fine del mese prima
   // (paga oraria + 18%: il resto della maggiorazione è già stato pagato)
-  const scadute = oreScaduteTra(periodo.da, periodo.a);
+  const scadute = oreNonRecuperate(periodo.nonRecuperato.da, periodo.nonRecuperato.a, periodo.a);
   const minutiScaduti = scadute.reduce((t, x) => t + x.residuo, 0);
   const euroScaduti = scadute.reduce((t, x) => t + (x.residuo / 60) * pagaOraria(b, x.data) * (1 + MAGGIORAZIONI.ferialeDiurno), 0);
-  aggiungi('Straordinario non recuperato entro 2 mesi', euroScaduti, 'imponibile',
+  aggiungi('Straordinario non recuperato', euroScaduti, 'imponibile',
     `${(minutiScaduti / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 })} h`, false, arrotonda(minutiScaduti / 60));
 
   // Turni
-  aggiungi('Sabato in turno', sabati * AZIENDALI.sabatoTurno, 'imponibile', `${sabati} × ${AZIENDALI.sabatoTurno.toFixed(2)} €`, true, sabati);
-  aggiungi('Domenica in turno', domeniche * AZIENDALI.domenicaTurno, 'imponibile', `${domeniche} × ${AZIENDALI.domenicaTurno.toFixed(2)} €`, true, domeniche);
-  aggiungi('Indennità lavoro domenicale', domeniche * CCNL.domenicale, 'imponibile', `${domeniche} × ${CCNL.domenicale.toFixed(2)} €`, true, domeniche);
+  aggiungi('Sabato in turno', sabati * AZIENDALI.sabatoTurno, 'imponibile', `${sabati} × ${AZIENDALI.sabatoTurno.toFixed(2)} €`, false, sabati);
+  aggiungi('Domenica in turno', domeniche * AZIENDALI.domenicaTurno, 'imponibile', `${domeniche} × ${AZIENDALI.domenicaTurno.toFixed(2)} €`, false, domeniche);
+  const pasquaLavorata = [...domenicheLavorate].some(ePasqua);
+  const nDom = domenicheLavorate.size - (pasquaLavorata ? 1 : 0);
+  aggiungi('Indennità lavoro domenicale', nDom * CCNL.domenicale, 'imponibile', `${nDom} × ${CCNL.domenicale.toFixed(2)} €`, true, nDom);
+  if (pasquaLavorata) aggiungi('Indennità domenica di Pasqua', CCNL.domenicaPasqua, 'imponibile', '', true);
   const oreNotte = oreArrotondate(minutiNotte);
   aggiungi('Indennità lavoro notturno', oreNotte * CCNL.notturnoOra, 'imponibile', `${oreNotte} h × ${CCNL.notturnoOra.toFixed(2)} €`, true, oreNotte);
-  aggiungi('Compenso cantiere notturno', notti * AZIENDALI.cantiereNotturno, 'imponibile', `${notti} notti × ${AZIENDALI.cantiereNotturno.toFixed(2)} €`, true, notti);
+  aggiungi('Compenso cantiere notturno', notti * AZIENDALI.cantiereNotturno, 'imponibile', `${notti} notti × ${AZIENDALI.cantiereNotturno.toFixed(2)} €`, false, notti);
+  aggiungi('Indennità giorni in turno', giorniTurno * Number(b.indennitaTurno), 'imponibile', `${giorniTurno} × ${Number(b.indennitaTurno).toFixed(2)} €`, false, giorniTurno);
   aggiungi('Indennità festivi lavorati', euroFestivi, 'imponibile', `${oreFestive.toLocaleString('it-IT', { maximumFractionDigits: 1 })} h al 35%`, true);
   aggiungi('Orario spezzato', presenze * Number(b.orarioSpezzato), 'imponibile', `${presenze} presenze`, false, presenze);
 
   // Reperibilità e chiamate
-  aggiungi('Reperibilità giorni lavorativi', reper.lavorativa * CCNL.reperLavorativa, 'imponibile', `${reper.lavorativa} × ${CCNL.reperLavorativa.toFixed(2)} €`, false, reper.lavorativa);
-  aggiungi('Reperibilità giorni di riposo', reper.riposo * CCNL.reperRiposo, 'imponibile', `${reper.riposo} × ${CCNL.reperRiposo.toFixed(2)} €`, false, reper.riposo);
-  aggiungi('Reperibilità giorni speciali', reper.speciale * CCNL.reperSpeciale, 'imponibile', `${reper.speciale} × ${CCNL.reperSpeciale.toFixed(2)} €`, false, reper.speciale);
+  aggiungi('Reperibilità giorni lavorativi', reper.lavorativa * CCNL.reperLavorativa, 'imponibile', `${reper.lavorativa} × ${CCNL.reperLavorativa.toFixed(2)} €`, true, reper.lavorativa);
+  aggiungi('Reperibilità giorni di riposo', reper.riposo * CCNL.reperRiposo, 'imponibile', `${reper.riposo} × ${CCNL.reperRiposo.toFixed(2)} €`, true, reper.riposo);
+  aggiungi('Reperibilità giorni speciali', reper.speciale * CCNL.reperSpeciale, 'imponibile', `${reper.speciale} × ${CCNL.reperSpeciale.toFixed(2)} €`, true, reper.speciale);
   aggiungi('Chiamate in reperibilità', chiamateRep * CCNL.chiamataReperibilita, 'imponibile', `${chiamateRep} × ${CCNL.chiamataReperibilita.toFixed(2)} €`, false, chiamateRep);
   aggiungi('Chiamate in disponibilità', chiamateDisp * CCNL.chiamataDisponibilita, 'imponibile', `${chiamateDisp} × ${CCNL.chiamataDisponibilita.toFixed(2)} €`, false, chiamateDisp);
 
-  // Mansioni superiori: differenza giornaliera (minimo + salario professionale) / 26
   if (giorniMansioni.size) {
     if (!b.livelloSuperiore) {
       avvisi.push(`Hai ${giorniMansioni.size} ${giorniMansioni.size === 1 ? 'giorno' : 'giorni'} di mansioni superiori: imposta il livello superiore nelle Impostazioni per contarli.`);
     } else {
-      const diffMinimo = minimoPer(b.livelloSuperiore, primoDelMese) - minimo;
-      const diffSalProf = (Number(b.salProfSuperiore) || 0) - (Number(b.salarioProfessionale) || 0);
-      const alGiorno = Math.max(0, (diffMinimo + Math.max(0, diffSalProf)) / DIVISORE_GIORNALIERO);
-      aggiungi('Mansioni superiori', giorniMansioni.size * alGiorno, 'imponibile', `${giorniMansioni.size} gg × ${alGiorno.toFixed(2)} €`, false, giorniMansioni.size);
+      aggiungi('Mansioni superiori', giorniMansioni.size * mansioniAlGiorno, 'imponibile', `${giorniMansioni.size} gg × ${mansioniAlGiorno.toFixed(2)} €`, false, giorniMansioni.size);
     }
   }
 
-  // Trasferte e indennità di linea (esenti). Nello stesso giorno vince la trasferta.
+  // Trasferte e indennità di linea. Nello stesso giorno vince la trasferta.
+  // Se ti rimborsano vitto o alloggio, una parte della trasferta è tassata.
   let euroTrasferte = 0;
   let nTrasferte = 0;
-  for (const durata of Object.values(durataTrasfertaPerGiorno)) {
-    if (durata > 12 * 60) { euroTrasferte += CCNL.trasfertaOltre12h; nTrasferte++; }
-    else if (durata > 4 * 60) { euroTrasferte += CCNL.trasfertaOltre4h; nTrasferte++; }
+  let euroTrasferteTassate = 0;
+  for (const [giorno, durata] of Object.entries(durataTrasfertaPerGiorno)) {
+    if (durata <= 4 * 60) continue;
+    const importo = durata > 12 * 60 ? CCNL.trasfertaOltre12h : CCNL.trasfertaOltre4h;
+    const { vitto, alloggio } = rimborsiPerGiorno[giorno];
+    // La trasferta breve in busta è sempre tutta esente
+    const esente = durata > 12 * 60 ? Math.min(importo, TRASFERTA_ESENTE[(vitto ? 1 : 0) + (alloggio ? 1 : 0)]) : importo;
+    euroTrasferte += esente;
+    euroTrasferteTassate += importo - esente;
+    nTrasferte++;
   }
   let euroLinea = 0;
   let nLinea = 0;
@@ -521,23 +619,26 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
     nLinea++;
   }
   aggiungi('Indennità di trasferta', euroTrasferte, 'esente', `${nTrasferte} ${nTrasferte === 1 ? 'giorno' : 'giorni'}`, false, nTrasferte);
+  aggiungi('Indennità di trasferta (parte tassata)', euroTrasferteTassate);
   aggiungi('Indennità di linea', euroLinea, 'esente', `${nLinea} ${nLinea === 1 ? 'giorno' : 'giorni'}`, false, nLinea);
 
   // Rimborsi spese segnati negli interventi (non tassati)
   aggiungi('Rimborso spese vitto', spese.vitto, 'esente');
   aggiungi('Rimborso pernottamento', spese.alloggio, 'esente');
-  if (spese.km && !Number(b.rimborsoKm)) {
-    avvisi.push(`Hai segnato ${spese.km} km con l'auto tua: inserisci il rimborso al km in Impostazioni → Busta paga.`);
+  if (spese.km + spese.kmRep && !Number(b.rimborsoKm)) {
+    avvisi.push(`Hai segnato ${spese.km + spese.kmRep} km con l'auto tua: inserisci il rimborso al km in Impostazioni → Busta paga.`);
   }
   aggiungi('Rimborso km auto propria', spese.km * (Number(b.rimborsoKm) || 0), 'esente',
     `${spese.km} km × ${(Number(b.rimborsoKm) || 0).toLocaleString('it-IT', { maximumFractionDigits: 4 })} €`);
+  aggiungi('Rimborso km per chiamate (tassato)', spese.kmRep * (Number(b.rimborsoKm) || 0), 'imponibile', `${spese.kmRep} km`);
   aggiungi('Altri rimborsi spese', spese.altro, 'esente');
 
   // Buoni pasto: non arrivano in busta, ma la parte oltre la soglia esente si tassa
   aggiungi('Buoni pasto (parte tassata, non pagata)', presenze * Number(b.ticketImponibile), 'figurativo', `${presenze} buoni`, false, presenze);
 
-  // Solo per il conto annuo della detassazione
-  const detassabile = voci.filter((v) => v.detassabile).reduce((t, v) => t + v.importo, 0);
+  // Quota detassabile, già senza i contributi (serve anche per il conto annuo)
+  const detassabile = (voci.filter((v) => v.detassabile).reduce((t, v) => t + v.importo, 0) + str.euroDetassabile)
+    * (1 - ALIQUOTA_INPS - ALIQUOTA_SOSTEGNO);
   if (opzioni.soloDetassabili) return detassabile;
 
   // ---- Totali competenze ----
@@ -547,40 +648,64 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   const esenti = somma((v) => v.tipo === 'esente');
 
   // ---- Contributi ----
-  const imponibileInps = Math.round(imponibileVoci);
+  const premioConInps = Math.max(0, premio - PREMIO_SENZA_INPS);
+  const imponibileInps = Math.round(imponibileVoci + premioConInps);
   const inps = arrotonda(imponibileInps * ALIQUOTA_INPS);
+  const sostegno = arrotonda((imponibileInps + premio - premioConInps) * ALIQUOTA_SOSTEGNO);
+  // Il premio, tolti i suoi contributi, ha un'imposta tutta sua e non entra nell'IRPEF
+  const premioTassato = arrotonda(premio - premioConInps * ALIQUOTA_INPS - premio * ALIQUOTA_SOSTEGNO);
+  // Dicembre: i conti dell'anno si rifanno da capo (conguaglio)
+  const prima = mese === 11 ? totaliPrimaDiDicembre(anno, { senzaCorrezione: opzioni.senzaCorrezione }) : null;
+  // 1% in più oltre il tetto; a dicembre si ricalcola su tutto l'anno (può tornare indietro)
+  const inpsAgg = arrotonda(prima
+    ? Math.max(0, prima.inps + imponibileInps - TETTO_INPS_ANNUO) * 0.01 - prima.inpsAgg
+    : Math.max(0, imponibileInps - TETTO_INPS_MESE) * 0.01);
   const baseEurofer = fisso;
   const eurofer = arrotonda(baseEurofer * (Number(b.euroferPercento) || 0) / 100);
   const euroferAgg = arrotonda(baseEurofer * (Number(b.euroferAggPercento) || 0) / 100);
 
-  // ---- Reddito annuo (serve per detrazioni e detassazione) ----
-  // Come l'ufficio paghe: imponibile IRPEF del mese × 14 (12 mesi + 13ª + 14ª).
-  // In luglio e dicembre tolgo la mensilità aggiuntiva prima di moltiplicare.
-  const mensilitaExtra = mese === 11 || mese === 6 ? fisso : 0;
-  const imponibileOrdinario = imponibileVoci - mensilitaExtra - inps - eurofer - euroferAgg;
-  const redditoStimato = Math.max(0, imponibileOrdinario * 14);
-  const reddito = Number(b.redditoAnnuo) > 0 ? Number(b.redditoAnnuo) : redditoStimato;
-  // Le detrazioni del mese sono in proporzione ai giorni: annua × giorni / 365
-  const giorniMese = new Date(anno, mese + 1, 0).getDate();
-
-  // ---- Detassazione 15% (notturno, festivi, turni) fino a 1.500 € l'anno ----
+  // ---- Detassazione 15% fino a 1.500 € l'anno, se l'anno prima il reddito era sotto il limite ----
   let detassata = 0;
-  if (b.detassazione && reddito <= DETASSAZIONE_REDDITO_MAX && detassabile > 0) {
-    let usata = 0;
-    for (let m = 0; m < mese; m++) usata += detassabiliDelMese(anno, m);
+  if (b.detassazione && (redditoAnnoPrima(anno) ?? fisso * 14) <= DETASSAZIONE_REDDITO_MAX && detassabile > 0) {
+    const vera = ultimaVera(anno, mese);
+    let usata = vera?.detassataAnnua || 0;
+    for (let m = vera ? vera.mese + 1 : 0; m < mese; m++) usata += detassabiliDelMese(anno, m);
     const residuo = Math.max(0, DETASSAZIONE_MASSIMO - usata);
     detassata = arrotonda(Math.min(detassabile, residuo));
   }
 
   // ---- IRPEF ----
-  const imponibileIrpef = arrotonda(Math.max(0, imponibileVoci - inps - eurofer - euroferAgg - detassata));
-  const lorda = arrotonda(impostaLorda(imponibileIrpef));
-  const detrLavoro = arrotonda(detrazioneLavoroAnnua(reddito) * giorniMese / 365);
-  const detrUlteriore = arrotonda(ulterioreDetrazioneAnnua(reddito) * giorniMese / 365);
-  const irpefNetta = arrotonda(Math.max(0, lorda - detrLavoro - detrUlteriore));
+  // La 14ª è tassata a parte
+  const quattordicesima = mese === 6 ? arrotonda(fisso * (1 - ALIQUOTA_INPS - ALIQUOTA_SOSTEGNO)) : 0;
+  const imponibileMese = arrotonda(Math.max(0,
+    imponibileVoci + premio - premioTassato - inps - sostegno - inpsAgg - eurofer - euroferAgg - detassata - quattordicesima));
+  const imponibileIrpef = arrotonda(imponibileMese + quattordicesima);
+
+  // Reddito annuo per le detrazioni. Come l'ufficio paghe: imponibile del mese × 14
+  // (12 mesi + 13ª + 14ª); a dicembre invece è quello vero di tutto l'anno.
+  const redditoStimato = prima ? prima.imponibile + imponibileMese : imponibileMese * 14;
+  const reddito = !prima && Number(b.redditoAnnuo) > 0 ? Number(b.redditoAnnuo) : redditoStimato;
+  let lorda;
+  let detrazioni;
+  if (prima) {
+    // Imposta e detrazioni di tutto l'anno, meno quelle già contate da gennaio a novembre
+    lorda = arrotonda(impostaLorda(reddito / 12) * 12 - prima.lorda);
+    detrazioni = arrotonda(detrazioneLavoroAnnua(reddito) + detrazione65(reddito) + ulterioreDetrazioneAnnua(reddito) - prima.detrazioni);
+  } else {
+    // Le detrazioni del mese sono in proporzione ai giorni: annua × giorni / 365
+    const giorniMese = new Date(anno, mese + 1, 0).getDate();
+    lorda = arrotonda(impostaLorda(imponibileMese) + impostaLorda(quattordicesima));
+    detrazioni = arrotonda((detrazioneLavoroAnnua(reddito) + ulterioreDetrazioneAnnua(reddito)) * giorniMese / 365 + detrazione65(reddito) / 12);
+  }
+  const irpefNetta = arrotonda(prima ? lorda - detrazioni : Math.max(0, lorda - detrazioni));
   const sostitutiva = arrotonda(detassata * DETASSAZIONE_ALIQUOTA);
   const bonusCuneo = arrotonda(pagatoImponibile * percentualeBonusCuneo(reddito));
   if (bonusCuneo) aggiungi('Bonus taglio cuneo fiscale', bonusCuneo, 'esente');
+  // A dicembre il conguaglio può essere a tuo favore
+  const rimborsi = arrotonda(Math.max(0, -irpefNetta) + Math.max(0, -inpsAgg));
+  aggiungi('Rimborso da conguaglio', rimborsi, 'esente');
+
+  if (premio) voci.push({ nome: 'Premio di risultato', importo: premio, tipo: 'premio', dettaglio: 'lordo' });
 
   // ---- Altre trattenute ----
   const trattenute = [];
@@ -588,10 +713,13 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
     if (importo) trattenute.push({ nome, importo: arrotonda(importo), dettaglio });
   };
   trattieni('Contributi INPS', inps, `9,19% di ${imponibileInps.toLocaleString('it-IT')} €`);
+  trattieni('Contributo aggiuntivo INPS', Math.max(0, inpsAgg), '1% oltre il tetto');
+  trattieni('Contributo fondo di sostegno', sostegno);
   trattieni('Eurofer', eurofer, `${b.euroferPercento}%`);
   trattieni('Eurofer contributo aggiuntivo', euroferAgg, `${b.euroferAggPercento}%`);
-  trattieni('IRPEF', irpefNetta, `lorda ${lorda.toFixed(2)} − detrazioni ${(detrLavoro + detrUlteriore).toFixed(2)}`);
+  trattieni('IRPEF', Math.max(0, irpefNetta), `lorda ${lorda.toFixed(2)} − detrazioni ${detrazioni.toFixed(2)}`);
   trattieni('Imposta 15% indennità detassate', sostitutiva, `15% di ${detassata.toFixed(2)} €`);
+  trattieni('Imposta sul premio di risultato', premioTassato * PREMIO_ALIQUOTA, '1%');
   if (mese <= 10) {
     trattieni('Addizionale regionale (rata)', Number(b.addRegionale));
     trattieni('Addizionale comunale (rata)', Number(b.addComunale));
@@ -599,12 +727,13 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   if (mese >= 2 && mese <= 10) trattieni('Acconto addizionale comunale', Number(b.accontoComunale));
   // A luglio e dicembre si paga anche sulla 14ª e sulla 13ª: il doppio
   trattieni('Sindacato', Number(b.sindacato) * mensilitaSindacato(mese));
+  trattieni('Fondo di solidarietà', Number(b.fondoSolidarieta) * mensilitaSindacato(mese));
   trattieni('Altre trattenute fisse', Number(b.altreTrattenute));
 
-  const totaleCompetenze = arrotonda(pagatoImponibile + esenti + bonusCuneo);
+  const totaleCompetenze = arrotonda(pagatoImponibile + premio + esenti + bonusCuneo + rimborsi);
   const totaleTrattenute = arrotonda(trattenute.reduce((t, v) => t + v.importo, 0));
 
-  if (mese === 11) avvisi.push('A dicembre ci sono i conguagli di fine anno: la stima del netto è meno precisa.');
+  if (mese === 11) avvisi.push('A dicembre c\'è il conguaglio dell\'anno: è più preciso se hai letto dal PDF la busta di novembre.');
 
   return {
     configurata: true,
@@ -617,8 +746,9 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
     totaleTrattenute,
     netto: arrotonda(totaleCompetenze - totaleTrattenute),
     imponibileIrpef,
+    fisco: { imponibile: imponibileIrpef, lorda, detrazioni, imponibileInps, inpsAgg },   // per il conguaglio
     reddito: Math.round(reddito),
-    redditoStimato: !(Number(b.redditoAnnuo) > 0),
+    redditoStimato: Boolean(prima) || !(Number(b.redditoAnnuo) > 0),
     avvisi,
     detassata,
     // Quantità del periodo: servono per il controllo con la busta vera

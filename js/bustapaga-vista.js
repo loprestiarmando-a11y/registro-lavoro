@@ -52,6 +52,7 @@ export function disegnaBusta() {
       <p class="cal-mese">${maiuscola(NOMI_MESI[meseBusta])} ${annoBusta}</p>
       <button type="button" class="cal-freccia" data-mese-busta="1" aria-label="Mese successivo">›</button>
     </div>
+    ${htmlPremio(annoBusta, meseBusta)}
     ${htmlPrevisioneBusta(annoBusta, meseBusta)}
     ${htmlControlloBusta(annoBusta, meseBusta)}
     ${htmlRiepilogoAnnuo(annoBusta)}
@@ -65,6 +66,7 @@ export function disegnaBusta() {
       disegnaBusta();
     });
   });
+  attivaPremio(contenitore, annoBusta);
   attivaPrevisioneBusta(contenitore);
 }
 
@@ -72,6 +74,42 @@ export function disegnaBusta() {
 window.addEventListener('busta-aggiornata', () => disegnaBusta());
 // Monte ore iniziale o ferie cambiati nelle Impostazioni: anche la busta cambia
 window.addEventListener('ferie-aggiornate', () => disegnaBusta());
+
+/** A giugno chiedo se ci sarà il premio di risultato (la risposta vale solo per quell'anno) */
+function htmlPremio(anno, mese) {
+  const b = leggiDatiBusta();
+  if (mese !== 5 || !b.livello) return '';
+  const premio = b.premi[anno];   // undefined = non hai ancora risposto
+  // Propongo l'ultimo premio letto dalle buste vere
+  const buste = leggiBusteReali();
+  const ultimo = Object.keys(buste).sort().reverse()
+    .map((k) => buste[k].voci?.['Premio di risultato']?.importo).find(Boolean);
+  return `
+    <form class="card modulo" id="modulo-premio">
+      <p class="busta-titolo">🎁 Ci sarà il premio di risultato nel ${anno}?</p>
+      <div class="riga-pulsanti">
+        <button type="button" class="${premio === 0 ? 'pulsante-primario' : 'pulsante-secondario'}" aria-pressed="${premio === 0}" data-premio="no">No</button>
+        <button type="submit" class="${premio > 0 ? 'pulsante-primario' : 'pulsante-secondario'}" aria-pressed="${premio > 0}">Sì, contalo</button>
+      </div>
+      <label class="campo">
+        <span>Importo lordo (€)</span>
+        <input type="number" inputmode="decimal" step="0.01" min="0.01" name="premio" required value="${premio || ultimo || ''}" placeholder="0,00">
+        <small class="testo-aiuto">${ultimo ? `L'ultimo letto dalle buste è ${euro(ultimo)}.` : 'Scrivi quanto pensi di ricevere.'}
+          ${premio === undefined ? 'Finché non rispondi non lo conto.' : ''}</small>
+      </label>
+    </form>`;
+}
+
+function attivaPremio(contenitore, anno) {
+  const modulo = contenitore.querySelector('#modulo-premio');
+  if (!modulo) return;
+  const salva = (importo) => salvaDatiBusta({ premi: { ...leggiDatiBusta().premi, [anno]: importo } });
+  modulo.addEventListener('submit', (e) => {
+    e.preventDefault();
+    salva(Number(modulo.elements.premio.value));
+  });
+  modulo.querySelector('[data-premio="no"]').addEventListener('click', () => salva(0));
+}
 
 /** Il riquadro della previsione */
 function htmlPrevisioneBusta(anno, mese) {
@@ -97,7 +135,7 @@ function htmlPrevisioneBusta(anno, mese) {
     <div class="card busta">
       <p class="busta-titolo">💶 Previsione busta di ${nomeMese}</p>
       <p class="busta-periodo">Voci variabili dal ${giornoMese(r.periodo.da)} al ${giornoMese(r.periodo.a)}</p>
-      <p class="busta-periodo">Straordinario dal ${giornoMese(r.periodo.straordinario.da)} al ${giornoMese(r.periodo.straordinario.a)}</p>
+      <p class="busta-periodo">Ore non recuperate: fatte dal ${giornoMese(r.periodo.nonRecuperato.da)} al ${giornoMese(r.periodo.nonRecuperato.a)}</p>
 
       <p class="busta-netto-etichetta">Netto stimato</p>
       <p class="busta-netto">${euro(r.netto)}</p>
@@ -124,7 +162,7 @@ function htmlPrevisioneBusta(anno, mese) {
       </details>
 
       <p class="nota-conteggio">
-        È una <b>stima</b>: non comprende premi, arretrati e conguagli. I rimborsi spese
+        È una <b>stima</b>: non comprende gli arretrati. Il premio di risultato si sceglie nella busta di giugno. I rimborsi spese
         ci sono solo se li segni negli interventi. Lo straordinario usa le maggiorazioni del CCNL
         (18% feriale diurno, 35% notturno o festivo, 50% festivo notturno).
       </p>
@@ -252,7 +290,7 @@ function htmlConfrontoVoci(anno, mese, vera) {
   const prevista = calcolaBusta(anno, mese, { senzaCorrezione: true });
   const nomi = [...new Set([...Object.keys(vera.voci), ...prevista.voci.map((v) => v.nome)])];
   const righe = nomi.map((nome) => {
-    // Il sindacato nell'app è tra le trattenute
+    // Sindacato, fondi e addizionali nell'app sono tra le trattenute
     const p = [...prevista.voci, ...prevista.trattenute].find((v) => v.nome === nome);
     const v = vera.voci[nome];
     const diff = arrotondaEuro((v?.importo || 0) - (p?.importo || 0));
@@ -487,7 +525,8 @@ export function htmlImpostazioniBusta() {
         ${campoNumero('salarioProfessionale', 'Salario professionale (€/mese)', b.salarioProfessionale)}
         ${campoNumero('superminimo', 'Superminimo / assegni personali (€/mese)', b.superminimo)}
         ${campoNumero('salarioProduttivita', 'Salario di produttività (€/mese)', b.salarioProduttivita, 'Voci "Sal.Prod" della busta.')}
-        ${campoNumero('altreIndennita', 'Altre indennità fisse (€/mese)', b.altreIndennita, 'Voci uguali ogni mese, es. "Ind. &lt;6 N progr." (9 × 4 € = 36 € se fai meno di 6 notti nel turno). Il compenso cantiere notturno (13 € a notte) lo calcolo io dai turni N.')}
+        ${campoNumero('altreIndennita', 'Altre indennità fisse (€/mese)', b.altreIndennita, 'Voci uguali ogni mese. Il compenso cantiere notturno (13 € a notte) lo calcolo io dai turni N.')}
+        ${campoNumero('indennitaTurno', 'Indennità per giorno in turno (€/giorno)', b.indennitaTurno, 'Voce "Ind. &lt;6 N progr.": di solito 4 €. La conto per ogni giorno M, P o N: non scriverla anche sopra.')}
 
         <details class="spiegazione">
           <summary>Mansioni superiori</summary>
@@ -508,9 +547,12 @@ export function htmlImpostazioniBusta() {
         </div>
         <div class="riga-due">
           ${campoNumero('sindacato', 'Sindacato (€/mese)', b.sindacato)}
+          ${campoNumero('fondoSolidarieta', 'Fondo solidarietà (€/mese)', b.fondoSolidarieta)}
+        </div>
+        <div class="riga-due">
           ${campoNumero('altreTrattenute', 'Altre trattenute (€/mese)', b.altreTrattenute)}
         </div>
-        <small class="testo-aiuto">Sindacato: scrivi la quota di un mese normale. A luglio e dicembre l'app la conta doppia (14ª e 13ª).</small>
+        <small class="testo-aiuto">Sindacato e fondo: scrivi la quota di un mese normale. A luglio e dicembre l'app le conta doppie (14ª e 13ª).</small>
         <div class="riga-due">
           ${campoNumero('addRegionale', 'Rata add. regionale (€)', b.addRegionale)}
           ${campoNumero('addComunale', 'Rata add. comunale (€)', b.addComunale)}

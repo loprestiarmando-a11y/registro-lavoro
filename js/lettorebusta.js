@@ -14,7 +14,7 @@ const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno',
 /** "1.976,62" → 1976.62 ; "396,00-" → -396 ; altrimenti null */
 function numero(testo) {
   const t = testo.trim();
-  if (!/^\d{1,3}(\.\d{3})*,\d+-?$/.test(t)) return null;
+  if (!/^(\d{1,3}(\.\d{3})*|\d+),\d+-?$/.test(t)) return null;   // anche senza il punto: 1976,62
   const n = Number(t.replace(/-$/, '').replace(/\./g, '').replace(',', '.'));
   return t.endsWith('-') ? -n : n;
 }
@@ -31,12 +31,12 @@ function righe(scritte) {
   return lista;
 }
 
-/** Il numero nella riga sotto un'etichetta, allineato a destra sotto di lei */
-function valoreSotto(righePagina, etichetta) {
+/** Il numero sotto un'etichetta, allineato a destra sotto di lei (riga 0 = la prima sotto) */
+function valoreSotto(righePagina, etichetta, riga = 0) {
   for (let i = 0; i < righePagina.length; i++) {
     const e = righePagina[i].scritte.find((s) => s.testo.trim() === etichetta);
     if (!e) continue;
-    const sotto = righePagina.slice(i + 1).find((r) => r.y < righePagina[i].y - 3);
+    const sotto = righePagina.slice(i + 1).filter((r) => r.y < righePagina[i].y - 3)[riga];
     if (!sotto) return null;
     const v = sotto.scritte.find((s) => numero(s.testo) !== null
       && s.x + s.w >= e.x && s.x + s.w <= e.x + e.w + 25);
@@ -99,12 +99,24 @@ export function analizzaBusta(pagine) {
     }
 
     // Dati in testa (uguali su ogni pagina)
-    for (const [chiave, etichetta] of [['minimo', 'Minimo Contrattuale'], ['apa', 'A.P.A.'],
+    for (const [chiave, etichetta, riga] of [['minimo', 'Minimo Contrattuale'], ['apa', 'A.P.A.'],
       ['salarioProfessionale', 'Salario Professionale'], ['presenze', 'Presenze'],
-      ['ferieAnnoPrec', 'Ferie anno prec.'], ['ferieAnnoCorrente', 'Ferie anno corrente']]) {
+      ['ferieAnnoPrec', 'Ferie anno prec.'], ['ferieAnnoCorrente', 'Ferie anno corrente'],
+      // Totali in fondo: contributi del mese e IRPEF dall'inizio dell'anno
+      ['imponibileInps', 'INPS'], ['inpsAgg', 'Contr. Agg. INPS', 1],
+      ['imponibileEurofer', 'EUROFER'], ['eurofer', 'EUROFER', 1], ['euroferAgg', 'EUROFER Contr. Agg.', 1],
+      ['imponibileAnnuo', 'ANNUALE'], ['lordaAnnua', 'ANNUALE', 1]]) {
       if (testa[chiave] === undefined) {
-        const v = valoreSotto(rp, etichetta);
+        const v = valoreSotto(rp, etichetta, riga);
         if (v !== null) testa[chiave] = v;
+      }
+    }
+    // Numeri a destra della loro etichetta, sulla stessa riga
+    for (const [chiave, etichetta] of [['detrazioniAnnue', 'Tot.Detr.'], ['imponibileAnnoPrima', 'Imponibile 1']]) {
+      for (const r of rp) {
+        const i = r.scritte.findIndex((s) => s.testo.trim().startsWith(etichetta));
+        const v = i >= 0 && r.scritte.slice(i + 1).find((s) => numero(s.testo) !== null);
+        if (v) testa[chiave] = numero(v.testo);
       }
     }
     for (const r of rp) {

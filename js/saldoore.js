@@ -41,6 +41,7 @@ export function calcolaSaldoOre(prova = null) {
       data: i.data,
       minuti: i.minutiStraordinario,
       usati: 0,
+      prelievi: [],
       scadenza: dopoMesi(i.data, MESI_SCADENZA_RECUPERO),
     }))
     .sort((a, b) => a.data.localeCompare(b.data));
@@ -49,7 +50,7 @@ export function calcolaSaldoOre(prova = null) {
   const f = leggiDatiFerie();
   if (Number(f.monteOreIniziale) > 0) {
     const data = f.monteOreData || oggiISO();
-    accumuli.push({ data, minuti: Number(f.monteOreIniziale), usati: 0, scadenza: dopoMesi(data, MESI_SCADENZA_RECUPERO), iniziale: true });
+    accumuli.push({ data, minuti: Number(f.monteOreIniziale), usati: 0, prelievi: [], scadenza: dopoMesi(data, MESI_SCADENZA_RECUPERO), iniziale: true });
     accumuli.sort((a, b) => a.data.localeCompare(b.data));
   }
 
@@ -69,6 +70,7 @@ export function calcolaSaldoOre(prova = null) {
       if (a.data > uso.data || a.scadenza <= uso.data) continue;
       const prendo = Math.min(resto, a.minuti - a.usati);
       a.usati += prendo;
+      if (prendo) a.prelievi.push({ data: uso.data, minuti: prendo });
       resto -= prendo;
     }
     uso.scoperti = resto;
@@ -101,9 +103,15 @@ export function minutiMancantiPerRecupero(giorno, minuti) {
   return Math.max(0, scoperti(calcolaSaldoOre({ giorno, minuti })) - scoperti(senza));
 }
 
-/** Le ore del monte ore che scadono (e vengono pagate) tra due date */
-export function oreScaduteTra(da, a) {
-  return calcolaSaldoOre().accumuli.filter((x) => x.residuo > 0 && x.scadenza >= da && x.scadenza <= a);
+/** Le ore fatte tra due date e non ancora recuperate alla data di chiusura: { data, residuo } */
+export function oreNonRecuperate(da, a, chiusura) {
+  return calcolaSaldoOre().accumuli
+    .filter((x) => x.data >= da && x.data <= a)
+    .map((x) => ({
+      data: x.data,
+      residuo: x.minuti - x.prelievi.filter((p) => p.data <= chiusura).reduce((t, p) => t + p.minuti, 0),
+    }))
+    .filter((x) => x.residuo > 0);
 }
 
 /** 456 → "7 h 36" */
