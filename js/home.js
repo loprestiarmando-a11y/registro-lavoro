@@ -16,6 +16,7 @@ import { htmlRiquadroSaldoOre } from './saldoore.js';
 import { htmlRiquadroFerie, htmlRiquadroSoppresse } from './ferie.js';
 import { htmlRiquadroRiposiNonGoduti } from './cambiriposo.js';
 import { mostraAvvisoAnomalie } from './gestione.js';
+import { disegnaLinea } from './linea.js';
 import { htmlRiquadroTrasferimento, attivaRiquadroTrasferimento } from './trasferimento.js';
 
 // Anomalie segnate come viste: tolgo l'avviso da Oggi
@@ -86,6 +87,7 @@ export function disegnaHome() {
 
   disegnaInterventiOggi();
   disegnaPromemoriaBackup();
+  disegnaLinea();
 
   // Prima apertura: nessuna squadra scelta → chiedo di sceglierla
   if (!imp.squadra) {
