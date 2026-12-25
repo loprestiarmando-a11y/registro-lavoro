@@ -20,6 +20,7 @@ const CODICI = {
   '3B20': { voce: 'Aumenti di anzianità (APA)' },
   '3B90': { voce: 'Salario di produttività' },
   '3B94': { voce: 'Salario di produttività' },
+  '0C66': { voce: 'Premio di risultato' },
   '0114': { voce: 'Tredicesima' },
   '0A06': { voce: 'Quattordicesima' },
   '0379': { voce: 'Sabato in turno', q: true },
@@ -75,10 +76,10 @@ const TRATTENUTE = ['Sindacato', 'Fondo di solidarietà', 'Contributo fondo di s
 
 // Voci che non si correggono: rimborsi spese, una tantum
 const SENZA_CORREZIONE = ['Rimborso spese vitto', 'Rimborso pernottamento', 'Altri rimborsi spese',
-  'Rimborso km auto propria', 'Rimborso km per chiamate (tassato)', 'Indennità di trasferta (parte tassata)', ...TRATTENUTE, 'Tredicesima', 'Quattordicesima', 'Bonus taglio cuneo fiscale'];
+  'Rimborso km auto propria', 'Rimborso km per chiamate (tassato)', 'Indennità di trasferta (parte tassata)', ...TRATTENUTE, 'Tredicesima', 'Quattordicesima', 'Premio di risultato', 'Bonus taglio cuneo fiscale'];
 
 // Codici che in busta sono solo "promemoria" (non pagati): non li mostro tra i non riconosciuti
-const SOLO_INFO = ['9DT6', '9DT8', '9UNI', '9WLF', '6HEA', '0E99'];
+const SOLO_INFO = ['9DT6', '9DT8', '9UNI', '9WLF', '6HEA', '0E99', '9QDP'];
 
 const arrotonda = (n) => Math.round(n * 100) / 100;
 

@@ -27,7 +27,7 @@ import {
 } from './storage.js';
 import { infoGiorno } from './turni.js';
 import { aggiungiGiorni, giornoSettimana } from './date.js';
-import { nomeFestivita } from './festivita.js';
+import { nomeFestivita, ePasqua } from './festivita.js';
 import { oreNonRecuperate } from './saldoore.js';
 import { straordinariDaCambi } from './cambiriposo.js';
 import { correzioniVoci } from './bustavera.js';
@@ -102,6 +102,8 @@ const ALIQUOTA_INPS = 0.0919;              // Fondo speciale FS
 const ALIQUOTA_SOSTEGNO = 0.02 / 30;       // voce 6IDE Contr.F.Sost.ord.dip.
 const TETTO_INPS_ANNUO = 56224;            // oltre: contributo aggiuntivo dell'1%
 const TETTO_INPS_MESE = 4685;
+const PREMIO_SENZA_INPS = 800;             // premio di risultato: fin qui niente contributi INPS
+const PREMIO_ALIQUOTA = 0.01;              // imposta sul premio (2026 e 2027)
 const SCAGLIONI_IRPEF = [                  // annui
   { fino: 28000, aliquota: 0.23 },
   { fino: 50000, aliquota: 0.33 },
@@ -139,6 +141,7 @@ export const BUSTA_PREDEFINITA = {
   addRegionale: 0,           // rata mensile (gen–nov)
   addComunale: 0,            // rata mensile (gen–nov)
   accontoComunale: 0,        // rata mensile (mar–nov)
+  premi: {},                 // premio di risultato lordo per anno: { 2027: 1000 }; 0 = non ci sarà
   redditoAnnuo: 0,           // 0 = lo stima l'app
   detassazione: true,
   orarioSpezzato: 1.10,      // € per giorno di presenza (voce 0576)
@@ -422,6 +425,8 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   aggiungi('Altre indennità fisse', Number(b.altreIndennita));
   if (mese === 11) aggiungi('Tredicesima', fisso);
   if (mese === 6) aggiungi('Quattordicesima', fisso);
+  // Premio di risultato a giugno, solo se hai detto che ci sarà
+  const premio = mese === 5 ? Number(b.premi[anno]) || 0 : 0;
 
   // ---- Dal calendario turni ----
   let presenze = 0;
@@ -456,7 +461,7 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
       }
       if (info.reperibile) {
         const md = iso.slice(5);
-        if (md === '01-01' || md === '08-15' || md === '12-25' || info.festa === 'Pasqua') reper.speciale++;
+        if (md === '01-01' || md === '08-15' || md === '12-25' || ePasqua(iso)) reper.speciale++;
         else if (info.riposo) reper.riposo++;
         else reper.lavorativa++;
       }
@@ -640,9 +645,12 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   const esenti = somma((v) => v.tipo === 'esente');
 
   // ---- Contributi ----
-  const imponibileInps = Math.round(imponibileVoci);
+  const premioConInps = Math.max(0, premio - PREMIO_SENZA_INPS);
+  const imponibileInps = Math.round(imponibileVoci + premioConInps);
   const inps = arrotonda(imponibileInps * ALIQUOTA_INPS);
-  const sostegno = arrotonda(imponibileInps * ALIQUOTA_SOSTEGNO);
+  const sostegno = arrotonda((imponibileInps + premio - premioConInps) * ALIQUOTA_SOSTEGNO);
+  // Il premio, tolti i suoi contributi, ha un'imposta tutta sua e non entra nell'IRPEF
+  const premioTassato = arrotonda(premio - premioConInps * ALIQUOTA_INPS - premio * ALIQUOTA_SOSTEGNO);
   // Dicembre: i conti dell'anno si rifanno da capo (conguaglio)
   const prima = mese === 11 ? totaliPrimaDiDicembre(anno, { senzaCorrezione: opzioni.senzaCorrezione }) : null;
   // 1% in più oltre il tetto; a dicembre si ricalcola su tutto l'anno (può tornare indietro)
@@ -667,7 +675,7 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   // La 14ª è tassata a parte
   const quattordicesima = mese === 6 ? arrotonda(fisso * (1 - ALIQUOTA_INPS - ALIQUOTA_SOSTEGNO)) : 0;
   const imponibileMese = arrotonda(Math.max(0,
-    imponibileVoci - inps - sostegno - inpsAgg - eurofer - euroferAgg - detassata - quattordicesima));
+    imponibileVoci + premio - premioTassato - inps - sostegno - inpsAgg - eurofer - euroferAgg - detassata - quattordicesima));
   const imponibileIrpef = arrotonda(imponibileMese + quattordicesima);
 
   // Reddito annuo per le detrazioni. Come l'ufficio paghe: imponibile del mese × 14
@@ -694,6 +702,8 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   const rimborsi = arrotonda(Math.max(0, -irpefNetta) + Math.max(0, -inpsAgg));
   aggiungi('Rimborso da conguaglio', rimborsi, 'esente');
 
+  if (premio) voci.push({ nome: 'Premio di risultato', importo: premio, tipo: 'premio', dettaglio: 'lordo' });
+
   // ---- Altre trattenute ----
   const trattenute = [];
   const trattieni = (nome, importo, dettaglio = '') => {
@@ -706,6 +716,7 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   trattieni('Eurofer contributo aggiuntivo', euroferAgg, `${b.euroferAggPercento}%`);
   trattieni('IRPEF', Math.max(0, irpefNetta), `lorda ${lorda.toFixed(2)} − detrazioni ${detrazioni.toFixed(2)}`);
   trattieni('Imposta 15% indennità detassate', sostitutiva, `15% di ${detassata.toFixed(2)} €`);
+  trattieni('Imposta sul premio di risultato', premioTassato * PREMIO_ALIQUOTA, '1%');
   if (mese <= 10) {
     trattieni('Addizionale regionale (rata)', Number(b.addRegionale));
     trattieni('Addizionale comunale (rata)', Number(b.addComunale));
@@ -716,7 +727,7 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   trattieni('Fondo di solidarietà', Number(b.fondoSolidarieta) * mensilitaSindacato(mese));
   trattieni('Altre trattenute fisse', Number(b.altreTrattenute));
 
-  const totaleCompetenze = arrotonda(pagatoImponibile + esenti + bonusCuneo + rimborsi);
+  const totaleCompetenze = arrotonda(pagatoImponibile + premio + esenti + bonusCuneo + rimborsi);
   const totaleTrattenute = arrotonda(trattenute.reduce((t, v) => t + v.importo, 0));
 
   if (mese === 11) avvisi.push('A dicembre c\'è il conguaglio dell\'anno: è più preciso se hai letto dal PDF la busta di novembre.');

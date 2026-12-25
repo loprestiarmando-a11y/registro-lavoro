@@ -2,6 +2,8 @@
    FESTIVITA.JS – giorni festivi, calcolati in automatico
    Feste nazionali italiane + Santi Pietro e Paolo (29 giugno),
    festivo per chi lavora in RFI. Nei festivi il turno diventa FEST.
+   La domenica di Pasqua NON è tra le festività del contratto: resta
+   il turno della tabella. Il lunedì dell'Angelo invece c'è.
    Per aggiungere una festa fissa basta una riga in FESTE_FISSE.
    ========================================================= */
 
@@ -50,6 +52,13 @@ function pasqua(anno) {
 // Memoria delle Pasque già calcolate (per non ricalcolarle ogni volta)
 const pasquePerAnno = {};
 
+/** È la domenica di Pasqua? (non è un festivo, ma la reperibilità vale di più) */
+export function ePasqua(iso) {
+  const anno = Number(iso.slice(0, 4));
+  if (!pasquePerAnno[anno]) pasquePerAnno[anno] = pasqua(anno);
+  return iso === pasquePerAnno[anno];
+}
+
 /**
  * Il nome della festa di quel giorno, oppure null se non è festivo.
  * Esempio: nomeFestivita("2026-12-25") → "Natale"
@@ -61,9 +70,7 @@ export function nomeFestivita(iso) {
   if (FESTE_FISSE[meseGiorno]) return FESTE_FISSE[meseGiorno];
   if (meseGiorno === '10-04' && anno >= SAN_FRANCESCO_DAL) return 'San Francesco';
 
-  if (!pasquePerAnno[anno]) pasquePerAnno[anno] = pasqua(anno);
-  if (iso === pasquePerAnno[anno]) return 'Pasqua';
-  if (iso === aggiungiGiorni(pasquePerAnno[anno], 1)) return "Lunedì dell'Angelo";
+  if (ePasqua(aggiungiGiorni(iso, -1))) return "Lunedì dell'Angelo";
 
   return null;
 }
