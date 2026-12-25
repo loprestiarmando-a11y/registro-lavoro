@@ -13,7 +13,7 @@
 const VERSIONE = 'v2.19';
 // Per piccole correzioni senza cambiare versione: aumenta solo la REVISIONE
 // (i telefoni scaricano i file nuovi, ma nell'app resta lo stesso numero)
-const REVISIONE = 2;
+const REVISIONE = 3;
 const NOME_CACHE = `registro-lavoro-${VERSIONE}-r${REVISIONE}`;
 
 // Tutti i file che servono all'app per funzionare offline
@@ -55,6 +55,8 @@ const FILE_APP = [
   './js/lettorebusta.js',
   './js/bustavera.js',
   './js/stazioni.js',
+  './js/linea.js',
+  './js/linee-dati.js',
   './js/lib/pdf.min.mjs',
   './js/lib/pdf.worker.min.mjs',
   './icons/icon-192.png',

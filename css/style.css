@@ -2238,6 +2238,24 @@ body.bloccato {
 /* Scorrendo la griglia di lato cambia mese: su e giù scorre la pagina */
 .cal-griglia { touch-action: pan-y; }
 
+/* ---------- Riquadro "Linea" in Oggi (js/linea.js) ---------- */
+#linea-oggi:not(:empty) { margin-top: 16px; }
+.linea-riquadro summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.linea-riquadro summary::-webkit-details-marker { display: none; }
+.linea-riquadro summary::after { content: '▾'; color: var(--testo-secondario); }
+.linea-riquadro details[open] > summary::after, .linea-riquadro[open] > summary::after { transform: rotate(180deg); }
+.linea-riquadro .testo-aiuto { margin: 10px 0; font-size: 0.9rem; }
+.linea-riquadro a { color: var(--accento-chiaro); }
+.linea-riquadro .campo { margin-bottom: 12px; }
+.linea-voce { border-top: 1px solid var(--bordo); }
+.linea-voce > summary { min-height: 48px; padding: 8px 0; flex-wrap: nowrap; }
+.linea-voce > summary small { display: block; color: var(--testo-secondario); }
+.linea-superata { color: var(--testo-arancio); }
+.linea-punti { list-style: none; }
+.linea-punti li { display: flex; gap: 14px; padding: 6px 8px; border-radius: 8px; }
+.linea-punti li span { width: 4.2em; flex: none; text-align: right; color: var(--testo-secondario); font-variant-numeric: tabular-nums; }
+.linea-punti li.qui { background: rgba(59, 130, 246, 0.2); font-weight: 700; }
+
 /* Chi ha tolto le animazioni dal telefono non le vede nemmeno qui */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
