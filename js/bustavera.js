@@ -75,7 +75,7 @@ const TRATTENUTE = ['Sindacato', 'Fondo di solidarietà', 'Contributo fondo di s
   'Addizionale regionale (rata)', 'Addizionale comunale (rata)', 'Acconto addizionale comunale'];
 
 // Voci che non si correggono: rimborsi spese, una tantum
-const SENZA_CORREZIONE = ['Rimborso spese vitto', 'Rimborso pernottamento', 'Altri rimborsi spese',
+const SENZA_CORREZIONE = ['Indennità domenica di Pasqua', 'Rimborso spese vitto', 'Rimborso pernottamento', 'Altri rimborsi spese',
   'Rimborso km auto propria', 'Rimborso km per chiamate (tassato)', 'Indennità di trasferta (parte tassata)', ...TRATTENUTE, 'Tredicesima', 'Quattordicesima', 'Premio di risultato', 'Bonus taglio cuneo fiscale'];
 
 // Codici che in busta sono solo "promemoria" (non pagati): non li mostro tra i non riconosciuti

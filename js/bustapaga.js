@@ -74,6 +74,7 @@ const MAGGIORAZIONI = {
 const CCNL = {
   notturnoOra: 2.50,            // art. 75: per ogni ora tra le 22 e le 6
   domenicale: 23.50,            // art. 76: servizio di domenica (> 2 ore)
+  domenicaPasqua: 65.00,        // art. 76 p.2: al posto dei 23,50 €
   festivoPercento: 0.35,        // art. 76 p.4: festivi infrasettimanali, per ora
   reperLavorativa: 14.00,       // art. 79 p.5.1
   reperRiposo: 32.00,
@@ -569,8 +570,10 @@ export function calcolaBusta(anno, mese, opzioni = {}) {
   // Turni
   aggiungi('Sabato in turno', sabati * AZIENDALI.sabatoTurno, 'imponibile', `${sabati} × ${AZIENDALI.sabatoTurno.toFixed(2)} €`, false, sabati);
   aggiungi('Domenica in turno', domeniche * AZIENDALI.domenicaTurno, 'imponibile', `${domeniche} × ${AZIENDALI.domenicaTurno.toFixed(2)} €`, false, domeniche);
-  const nDom = domenicheLavorate.size;
+  const pasquaLavorata = [...domenicheLavorate].some(ePasqua);
+  const nDom = domenicheLavorate.size - (pasquaLavorata ? 1 : 0);
   aggiungi('Indennità lavoro domenicale', nDom * CCNL.domenicale, 'imponibile', `${nDom} × ${CCNL.domenicale.toFixed(2)} €`, true, nDom);
+  if (pasquaLavorata) aggiungi('Indennità domenica di Pasqua', CCNL.domenicaPasqua, 'imponibile', '', true);
   const oreNotte = oreArrotondate(minutiNotte);
   aggiungi('Indennità lavoro notturno', oreNotte * CCNL.notturnoOra, 'imponibile', `${oreNotte} h × ${CCNL.notturnoOra.toFixed(2)} €`, true, oreNotte);
   aggiungi('Compenso cantiere notturno', notti * AZIENDALI.cantiereNotturno, 'imponibile', `${notti} notti × ${AZIENDALI.cantiereNotturno.toFixed(2)} €`, false, notti);
